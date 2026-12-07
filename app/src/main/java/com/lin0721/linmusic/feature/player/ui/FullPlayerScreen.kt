@@ -1547,6 +1547,7 @@ private fun FullPlayerScreenContent(
             positionProvider = lyricPositionProvider,
             durationMs = duration,
             playing = isPlaying,
+            playWhenReady = playWhenReady,
             dark = MelodiaColors.IsDark,
             onPrevious = viewModel.playerManager::playPrevious,
             onNext = viewModel.playerManager::playNext,

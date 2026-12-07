@@ -73,6 +73,7 @@ internal fun TemperaLyricsOverlay(
     positionProvider: () -> Long,
     durationMs: Long,
     playing: Boolean,
+    playWhenReady: Boolean,
     dark: Boolean,
     onPrevious: () -> Unit = {},
     onTogglePlay: () -> Unit = {},
@@ -89,7 +90,6 @@ internal fun TemperaLyricsOverlay(
     var overlayActive by remember { mutableStateOf(false) }
     var driftStep by remember { mutableStateOf(0) }
     var firstFrameDrawn by remember { mutableStateOf(false) }
-    var manualPaused by remember { mutableStateOf(false) }
     val temperaLyrics = remember(lyrics) { lyrics.toTemperaLines() }
     val coverSeed = remember(coverColor, coverPalette) {
         val best = coverPalette.maxByOrNull { color ->
@@ -100,14 +100,6 @@ internal fun TemperaLyricsOverlay(
         "#%06X".format(0xFFFFFF and best.toArgb())
     }
     val coverAccent = remember(coverSeed) { Color(AndroidColor.parseColor(coverSeed)) }
-    val togglePlayWithIndicator: () -> Unit = {
-        manualPaused = !manualPaused
-        onTogglePlay()
-    }
-
-    LaunchedEffect(title, artist) {
-        manualPaused = false
-    }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -178,7 +170,7 @@ internal fun TemperaLyricsOverlay(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = togglePlayWithIndicator
+                    onClick = onTogglePlay
                 )
         )
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -223,13 +215,14 @@ internal fun TemperaLyricsOverlay(
                 }
             }
         }
-        if (manualPaused && firstFrameDrawn) {
+        // 暂停时显示继续播放图标；用 playWhenReady 避免缓冲期误显示
+        if (!playWhenReady && firstFrameDrawn) {
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .size(96.dp)
                     .background(coverAccent.copy(alpha = 0.75f), RoundedCornerShape(48.dp))
-                    .clickable(onClick = togglePlayWithIndicator),
+                    .clickable(onClick = onTogglePlay),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
