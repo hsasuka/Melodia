@@ -7,6 +7,7 @@ import com.lin0721.linmusic.core.dislike.DislikeCache
 import com.lin0721.linmusic.core.log.AppLogger
 import com.lin0721.linmusic.core.network.NetworkStateProvider
 import com.lin0721.linmusic.core.model.Track
+import com.lin0721.linmusic.core.model.PlaybackSourceKind
 import com.lin0721.linmusic.core.model.mergePrivilege
 import com.lin0721.linmusic.core.librarystore.RecentStore
 import com.lin0721.linmusic.core.network.AppError
@@ -80,7 +81,8 @@ class PlaybackRepositoryImpl(
                 url = item.url.orEmpty(),
                 isFreeTrial = item.isTrialAudio(expectedDurationMs),
                 level = item.level?.takeIf { it.isNotBlank() },
-                loudness = loudness
+                loudness = loudness,
+                source = PlaybackSourceKind.OFFICIAL,
             )
         }
     )

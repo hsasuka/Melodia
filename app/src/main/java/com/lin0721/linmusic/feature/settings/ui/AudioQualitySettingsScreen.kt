@@ -74,17 +74,10 @@ fun AudioQualitySettingsView(viewModel: SettingsViewModel) {
         item {
             SettingsGroupCard(sectionTitles[1]) {
                 SettingsSwitchRow(
-                    title = qs.showActualQualityTitle,
-                    subtitle = qs.showActualQualitySubtitle,
+                    title = "显示播放来源与音质",
+                    subtitle = "在全屏播放页底部显示当前来源与实际音质/码率",
                     checked = showPlaybackQuality,
                     onCheckedChange = { viewModel.updateShowPlaybackQuality(it) }
-                )
-                HorizontalDivider(color = MelodiaColors.Divider)
-                SettingsSwitchRow(
-                    title = qs.showPlaybackSourceTitle,
-                    subtitle = qs.showPlaybackSourceSubtitle,
-                    checked = showPlaybackSource,
-                    onCheckedChange = { viewModel.updateShowPlaybackSource(it) }
                 )
                 HorizontalDivider(color = MelodiaColors.Divider)
                 SettingsSwitchRow(

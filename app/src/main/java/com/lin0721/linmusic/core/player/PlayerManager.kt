@@ -183,6 +183,7 @@ class PlayerManager(
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private var audioDeviceCallback: AudioDeviceCallback? = null
 
+
     // 与 currentTrack 同步写入，保证读取 value 时两者一致
     private val _nowPlaying = MutableStateFlow<NowPlaying?>(null)
     override val nowPlaying: StateFlow<NowPlaying?> = _nowPlaying.asStateFlow()
@@ -872,6 +873,7 @@ class PlayerManager(
         playbackQueue.replaceWithSingle(item)
         playbackQueue.setPlayContext(playContext)
         playbackQueue.setPlaySource(null)
+        _playbackSource.value = sourceInfoFor(item)
         consecutiveErrors = 0
         pendingStartPosition = startPosition
         declaredQualityLevel = null
@@ -1246,6 +1248,7 @@ class PlayerManager(
             declaredQualityLevel = null
             previousDeclaredQualityLevel = null
             _playbackQuality.value = null
+            _playbackSource.value = null
             setCurrentTrack(null)
             _isPlaying.value = false
             progress.setPosition(0L)
@@ -1302,6 +1305,7 @@ class PlayerManager(
         declaredQualityLevel = null
         previousDeclaredQualityLevel = null
         _playbackQuality.value = null
+        _playbackSource.value = null
         _ffmpegInstallPrompt.value = null
         lastRendererErrorMime = null
         unplayableAudioHandledMediaId = null
@@ -1343,7 +1347,7 @@ class PlayerManager(
             item.songId.toString(),
             info.source ?: PlaybackSourceKind.OFFICIAL,
             item.effectivePlatform,
-            info.sourceName
+            info.sourceLabel ?: info.sourceName
         )
 
     private fun publishPlaybackSource(
@@ -1352,6 +1356,17 @@ class PlayerManager(
         name: String? = null
     ) {
         _playbackSource.value = PlaybackSourceInfo(item.songId.toString(), kind, item.effectivePlatform, name)
+    }
+
+    private fun sourceInfoFor(item: QueueItem): PlaybackSourceInfo {
+        item.localUri?.let { return PlaybackSourceInfo(item.songId.toString(), PlaybackSourceKind.LOCAL) }
+        downloadPreferences.recordsByIdSnapshot[item.songId]
+            ?.takeIf { downloadPreferences.isUriVerifiedCached(it.mediaStoreUri) }
+            ?.let { return PlaybackSourceInfo(item.songId.toString(), PlaybackSourceKind.LOCAL) }
+        item.external?.let { external ->
+            return PlaybackSourceInfo(item.songId.toString(), PlaybackSourceKind.COMMUNITY, name = external.platform.displayName)
+        }
+        return PlaybackSourceInfo(item.songId.toString(), PlaybackSourceKind.OFFICIAL)
     }
 
     private fun fetchUrlAndPlay(
@@ -1434,6 +1449,7 @@ class PlayerManager(
                     skipUnplayableOffline(index, fromIndex, playWhenReady, autoTransition)
                     return@launch
                 }
+                _playbackSource.value = PlaybackSourceInfo(item.songId.toString(), PlaybackSourceKind.LOCAL)
                 playbackQueue.setCurrentIndex(index)
                 saveQueueState()
                 progress.resetTo(startPosition, preserveDuration = startPosition > 0L)
@@ -1625,8 +1641,9 @@ class PlayerManager(
                 }
                 pendingSkipFromIndex = null
                 val mediaItem = item.toMediaItem(url, playbackQueue.playContext.value)
-                _playbackSource.value = prefetchedSource ?: PlaybackSourceInfo(
-                    item.songId.toString(), PlaybackSourceKind.COMMUNITY, item.effectivePlatform
+                _playbackSource.value = PlaybackSourceInfo(
+                    item.songId.toString(), PlaybackSourceKind.COMMUNITY,
+                    name = external.platform.displayName
                 )
                 playOnActiveOutput(
                     mediaItem = mediaItem,
@@ -1886,9 +1903,15 @@ class PlayerManager(
     }
 
     private fun restorePlaybackQualityOnPendingCancel() {
-        val realMediaId = _currentTrack.value?.mediaId ?: return
-        declaredQualityLevel = previousDeclaredQualityLevel?.takeIf { it.first == realMediaId }
+        val realMediaId = _currentTrack.value?.mediaId ?: run {
+            _playbackSource.value = null
+            declaredQualityLevel = null
+            _playbackQuality.value = null
+            return
+        }
         _playbackSource.value = previousPlaybackSource?.takeIf { it.mediaId == realMediaId }
+            ?: playbackQueue.items.value.firstOrNull { it.songId.toString() == realMediaId }?.let(::sourceInfoFor)
+        declaredQualityLevel = previousDeclaredQualityLevel?.takeIf { it.first == realMediaId }
         refreshPlaybackQuality(_currentTrack.value, controllerHolder.currentTracks)
     }
 

@@ -117,7 +117,7 @@ class AudioSourceRouterTest {
         assertNull(info.loudness)
         assertEquals(0, official.calls)
         assertEquals(PlaybackSourceKind.COMMUNITY, info.source)
-        assertEquals("自定义插件", info.sourceName)
+        assertEquals("社区源 (自定义插件)", info.sourceName)
     }
 
     @Test

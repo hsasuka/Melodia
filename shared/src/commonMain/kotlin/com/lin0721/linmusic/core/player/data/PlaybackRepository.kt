@@ -20,7 +20,9 @@ data class SongPlaybackInfo(
     val loudness: TrackLoudness? = null,
     // 播放来源类别与社区音源插件名，来源未知时为空
     val source: PlaybackSourceKind? = null,
-    val sourceName: String? = null
+    val sourceName: String? = null,
+    // 社区插件完整来源标签，例如“椰子 · ikun”；为空时沿用 sourceName
+    val sourceLabel: String? = null
 )
 
 // 播放引擎数据仓储（core 共享能力，服务于 PlayerManager/FloatingLyricService 及多个域的推荐入口）

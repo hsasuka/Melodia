@@ -74,15 +74,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.MediaItem
 import com.lin0721.linmusic.core.download.ui.DownloadQualityPickerSheet
 import com.lin0721.linmusic.core.i18n.AppI18n
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.lanlink.PlaybackTarget
 import com.lin0721.linmusic.core.lanlink.RoutingPlaybackController
 import com.lin0721.linmusic.core.model.composePlaybackInfoLabel
+import com.lin0721.linmusic.core.model.getQualityDisplayName
 import com.lin0721.linmusic.core.model.playbackQualityLabel
 import com.lin0721.linmusic.core.model.playbackSourceLabel
+import com.lin0721.linmusic.core.model.resolveQualityLevel
 import com.lin0721.linmusic.core.player.NowPlaying
+import com.lin0721.linmusic.core.model.PlaybackSourceInfo
+import com.lin0721.linmusic.core.player.QueueItem
+import com.lin0721.linmusic.core.model.PlaybackSourceKind
 import com.lin0721.linmusic.core.player.PlayerManager
 import com.lin0721.linmusic.core.player.normalizeFullPlayerCoverUrl
 import com.lin0721.linmusic.core.player.rememberQueueItemCoverUrl
@@ -642,7 +648,7 @@ private fun FullPlayerScreenContent(
 
     val title = currentTrack.title
     val artist = currentTrack.artist
-    val qualityDisplay = rememberPlaybackInfoDisplay(viewModel, currentTrack.mediaId, podcast.isPodcast)
+    val qualityDisplay = rememberPlaybackQualityDisplay(viewModel, currentTrack.mediaId, podcast.isPodcast, currentQueueItem)
     val qualityLabel = qualityDisplay?.label
     LaunchedEffect(qualityDisplay == null) {
         if (qualityDisplay == null) showQualityDetailSheet = false
@@ -1871,16 +1877,51 @@ internal fun shouldKeepScreenOn(
 fun rememberPlaybackQualityDisplay(
     viewModel: PlayerViewModel,
     mediaId: String,
-    isPodcast: Boolean
+    isPodcast: Boolean,
+    queueItem: QueueItem? = null
 ): PlaybackQualityDisplay? {
     // 订阅语言变化，确保切换语言时来源与音质文案实时刷新
     S.player.audio
     S.settingsDetail.qualitySources
     val showPlaybackQuality by viewModel.showPlaybackQuality.collectAsStateWithLifecycle()
     val playbackQuality by viewModel.playerManager.playbackQuality.collectAsStateWithLifecycle()
+    val source by viewModel.playerManager.playbackSource.collectAsStateWithLifecycle()
     if (!showPlaybackQuality || isPodcast) return null
     val quality = playbackQuality?.takeIf { it.mediaId == mediaId } ?: return null
-    val label = playbackQualityLabel(quality) ?: return null
+    val mediaSongId = mediaId.toLongOrNull()
+    val currentSource = source?.takeIf { mediaSongId == null || it.mediaId == mediaSongId.toString() }
+        ?: queueItem?.takeIf { mediaSongId == null || it.songId == mediaSongId }?.let { item ->
+            val kind = when {
+                item.localUri != null -> PlaybackSourceKind.LOCAL
+                item.external != null -> PlaybackSourceKind.COMMUNITY
+                else -> PlaybackSourceKind.OFFICIAL
+            }
+            PlaybackSourceInfo(
+                mediaId = item.songId.toString(),
+                kind = kind,
+                platform = item.effectivePlatform,
+                name = item.external?.platform?.displayName
+            )
+        }
+    val level = resolveQualityLevel(quality.declaredLevel, quality.stream)
+    val tierLabel = when (level) {
+        "lossless" -> "无损 FLAC"
+        "hires" -> "Hi-Res 无损"
+        "jymaster" -> "超清母带"
+        else -> null
+    }
+    val officialLabel = if (currentSource?.kind == PlaybackSourceKind.OFFICIAL) {
+        level?.let { getQualityDisplayName(it).takeIf { name -> name != it } }
+    } else null
+    val baseLabel = tierLabel ?: officialLabel ?: playbackQualityLabel(quality) ?: return null
+    val label = when (currentSource?.kind) {
+        PlaybackSourceKind.LOCAL -> "本地 · $baseLabel"
+        PlaybackSourceKind.OFFICIAL -> "官方 · $baseLabel"
+        PlaybackSourceKind.COMMUNITY -> currentSource.name?.takeIf { it.isNotBlank() }?.let { "$it · $baseLabel" }
+            ?: currentSource.platform?.displayName?.takeIf { it.isNotBlank() }?.let { "社区 · $it · $baseLabel" }
+            ?: "社区 · $baseLabel"
+        else -> baseLabel
+    }
     return PlaybackQualityDisplay(quality = quality, label = label)
 }
 

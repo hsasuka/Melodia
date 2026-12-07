@@ -24,6 +24,7 @@ private const val TAG = "AudioSourceRouter"
 // 插件优先时每首歌起播都要等这一步，LX 按脚本和平台轮询，本身没有总上限
 private const val PLUGIN_FIRST_BUDGET_MS = 10_000L
 
+
 // PlaybackRepository 装饰器，在官方接口失败或仅为试听片段时自动通过 UNM 服务换源
 class AudioSourceRouter(
     private val delegate: PlaybackRepository,
@@ -50,7 +51,7 @@ class AudioSourceRouter(
             val preferred = withTimeoutOrNull(PLUGIN_FIRST_BUDGET_MS) { resolveCommunity(songId) }
             if (preferred != null) {
                 AppLogger.i(TAG, "插件优先命中: songId=$songId 来源=${preferred.second}")
-                emit(Result.success(SongPlaybackInfo(url = preferred.first, source = PlaybackSourceKind.COMMUNITY, sourceName = preferred.third)))
+                emit(Result.success(SongPlaybackInfo(url = preferred.first, source = PlaybackSourceKind.COMMUNITY, sourceName = preferred.second, sourceLabel = preferred.third)))
                 return@flow
             }
         }
@@ -83,13 +84,13 @@ class AudioSourceRouter(
         val communityPriority = sourcePreferences.communityPriority.first()
         var matchedUrl: String? = null
         var matchedSource: String? = null
-        var matchedName: String? = null
+        var matchedSourceLabel: String? = null
 
         // 辅助函数：解析社区扩展源插件，插件优先时已经问过，不再重复等待
-        suspend fun tryResolveCommunity(): Triple<String, String, String>? = if (pluginFirst) null else resolveCommunity(songId)
+        suspend fun tryResolveCommunity(): Triple<String, String, String?>? = if (pluginFirst) null else resolveCommunity(songId)
 
         // 辅助函数：解析远程 UNM 兜底服务
-        suspend fun tryResolveRemoteUnm(): Triple<String, String, String>? {
+        suspend fun tryResolveRemoteUnm(): Triple<String, String, String?>? {
             val remoteFallbackEnabled = sourcePreferences.unmRemoteFallbackEnabled.first()
             val serverUrl = sourcePreferences.unmServerUrl.first().trim()
             if (!remoteFallbackEnabled || serverUrl.isBlank()) return null
@@ -97,7 +98,7 @@ class AudioSourceRouter(
             val remoteResult = unmApiClient.matchSong(serverUrl, songId, null)
             if (remoteResult != null && remoteResult.url.isNotBlank() && !isTrialPlayUrl(remoteResult.url)) {
                 AppLogger.i(TAG, "远程 UNM 服务解析成功: songId=$songId 来源=${remoteResult.source}")
-                return Triple(remoteResult.url, com.lin0721.linmusic.core.i18n.AppI18n.current.source.remoteUnmSourceLabel(remoteResult.source ?: "auto"), "UNM")
+                return Triple(remoteResult.url, com.lin0721.linmusic.core.i18n.AppI18n.current.source.remoteUnmSourceLabel(remoteResult.source ?: "auto"), null)
             }
             return null
         }
@@ -108,13 +109,13 @@ class AudioSourceRouter(
             if (communityRes != null) {
                 matchedUrl = communityRes.first
                 matchedSource = communityRes.second
-                matchedName = communityRes.third
+                matchedSourceLabel = communityRes.third
             } else {
                 val unmRes = tryResolveRemoteUnm()
                 if (unmRes != null) {
                     matchedUrl = unmRes.first
                     matchedSource = unmRes.second
-                    matchedName = unmRes.third
+                    matchedSourceLabel = null
                 }
             }
         } else {
@@ -123,13 +124,13 @@ class AudioSourceRouter(
             if (unmRes != null) {
                 matchedUrl = unmRes.first
                 matchedSource = unmRes.second
-                    matchedName = unmRes.third
+                    matchedSourceLabel = unmRes.third
             } else {
                 val communityRes = tryResolveCommunity()
                 if (communityRes != null) {
                     matchedUrl = communityRes.first
                     matchedSource = communityRes.second
-                matchedName = communityRes.third
+                    matchedSourceLabel = communityRes.third
                 }
             }
         }
@@ -137,7 +138,7 @@ class AudioSourceRouter(
         // 3. 结果判定
         if (matchedUrl != null && matchedUrl.isNotBlank()) {
             AppLogger.i(TAG, "换源成功: songId=$songId 最终来源=$matchedSource")
-            emit(Result.success(SongPlaybackInfo(url = matchedUrl, isFreeTrial = false, source = PlaybackSourceKind.COMMUNITY, sourceName = matchedName)))
+            emit(Result.success(SongPlaybackInfo(url = matchedUrl, isFreeTrial = false, source = PlaybackSourceKind.COMMUNITY, sourceName = matchedSource, sourceLabel = matchedSourceLabel)))
         } else {
             AppLogger.w(TAG, "所有换源均未命中: songId=$songId")
             if (officialInfo != null && officialInfo.url.isNotBlank()) {
@@ -156,8 +157,7 @@ class AudioSourceRouter(
     suspend fun resolveCommunityUrl(query: PluginTrackQuery, quality: String): String? =
         resolveFromProviders(query, quality)?.first
 
-    // 返回 直链、日志来源描述、音源名
-    private suspend fun resolveCommunity(songId: Long): Triple<String, String, String>? {
+    private suspend fun resolveCommunity(songId: Long): Triple<String, String, String?>? {
         if (providers.isEmpty()) return null
         val track = delegate.getSongDetail(songId).first().getOrNull() ?: return null
         val quality = if (networkStateProvider.isWifiConnected()) {
@@ -176,7 +176,7 @@ class AudioSourceRouter(
         return resolveFromProviders(query, quality)
     }
 
-    private suspend fun resolveFromProviders(query: PluginTrackQuery, quality: String): Triple<String, String, String>? {
+    private suspend fun resolveFromProviders(query: PluginTrackQuery, quality: String): Triple<String, String, String?>? {
         if (providers.isEmpty()) return null
         for (p in providers) {
             try {
@@ -191,7 +191,7 @@ class AudioSourceRouter(
                 )
                 if (r != null && r.url.isNotBlank() && !r.isTrial && !isTrialPlayUrl(r.url)) {
                     val platformName = com.lin0721.linmusic.core.i18n.AppI18n.current.source.platformDisplayName(p.platform)
-            return Triple(r.url, com.lin0721.linmusic.core.i18n.AppI18n.current.source.communitySourceLabel(platformName), r.sourceName ?: platformName)
+                    return Triple(r.url, r.sourceName?.takeIf { it.isNotBlank() } ?: com.lin0721.linmusic.core.i18n.AppI18n.current.source.communitySourceLabel(platformName), r.sourceLabel)
                 }
             } catch (e: CancellationException) {
                 throw e
