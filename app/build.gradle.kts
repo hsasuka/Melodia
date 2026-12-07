@@ -28,6 +28,37 @@ val hasReleaseSigning = releaseStoreFile != null &&
         releaseKeyPassword != null &&
         rootProject.file(releaseStoreFile).exists()
 
+// 版本号：显式 -P 参数优先；否则从最近的 v* tag 自动解析，规则与 release.yml 一致。
+// 未找到 tag 时退回 1.0.0/1，保证无 git 环境下仍可构建。
+val explicitVersionName = project.findProperty("releaseVersionName") as String?
+val explicitVersionCode = project.findProperty("releaseVersionCode") as String?
+val autoVersion = run {
+    val tag = try {
+        ProcessBuilder("git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*")
+            .directory(rootProject.rootDir)
+            .redirectErrorStream(true)
+            .start()
+            .inputStream.bufferedReader().use { it.readText().trim() }
+    } catch (_: Exception) {
+        ""
+    }
+    val name = tag.removePrefix("v")
+    val parts = name.substringBefore('-').split('.')
+    if (parts.size == 3 && parts.all { it.toIntOrNull() != null }) {
+        val (major, minor, patch) = parts.map { it.toInt() }
+        val suffix = name.substringAfter('-', "")
+        val subCode = when {
+            suffix.isEmpty() -> 99
+            suffix.startsWith("beta.") -> suffix.removePrefix("beta.").toIntOrNull()?.takeIf { it <= 49 }
+            suffix.startsWith("rc.") -> suffix.removePrefix("rc.").toIntOrNull()?.takeIf { it <= 48 }?.plus(50)
+            else -> null
+        }
+        if (subCode != null) name to (major * 10000 + minor * 100 + patch) * 100 + subCode else null
+    } else {
+        null
+    }
+}
+
 android {
     namespace = "com.lin0721.linmusic"
     compileSdk {
@@ -40,9 +71,9 @@ android {
         applicationId = "com.lin0721.linmusic"
         minSdk = 26
         targetSdk = 36
-        // CI 打 tag 发布时通过 -PreleaseVersionCode/-PreleaseVersionName 覆盖，本地构建保持默认值
-        versionCode = (project.findProperty("releaseVersionCode") as String?)?.toIntOrNull() ?: 1
-        versionName = (project.findProperty("releaseVersionName") as String?) ?: "1.0.0"
+        // 优先用显式 -P 参数，否则用 git tag 自动解析值，最后退回默认值
+        versionCode = explicitVersionCode?.toIntOrNull() ?: autoVersion?.second ?: 1
+        versionName = explicitVersionName ?: autoVersion?.first ?: "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

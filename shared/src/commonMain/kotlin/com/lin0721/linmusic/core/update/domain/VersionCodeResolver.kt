@@ -1,7 +1,7 @@
 package com.lin0721.linmusic.core.update.domain
 
-// tag_name → versionCode 的推导，算法必须与 .github/workflows/release.yml 的 shell 逻辑保持一致，
-// 否则客户端判断的"有无更新"会跟 CI 实际打出来的包版本号对不上
+// tag_name → versionCode：正式版 subCode=99，beta 1-49，rc 1-48 映射 51-98。
+// 规则与 app/build.gradle.kts 的自动版本号解析保持一致，否则客户端更新判断会与包名不符。
 object VersionCodeResolver {
 
     private const val BETA_MAX = 49

@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-// 断言与 .github/workflows/release.yml 的 versionCode 推导 shell 逻辑保持一致
+// 断言 app/build.gradle.kts 自动版本号解析使用的同一套 versionCode 规则
 class VersionCodeResolverTest {
 
     @Test
