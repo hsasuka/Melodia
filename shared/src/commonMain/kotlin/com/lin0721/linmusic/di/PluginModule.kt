@@ -29,6 +29,7 @@ import com.lin0721.linmusic.core.plugin.PluginRuntime
 import com.lin0721.linmusic.core.plugin.PluginStore
 import com.lin0721.linmusic.core.preferences.SettingsPreferences
 import com.lin0721.linmusic.core.source.AudioSourceProvider
+import com.lin0721.linmusic.core.source.AudioSourceRouter
 import com.lin0721.linmusic.core.source.MusicPlatform
 import com.lin0721.linmusic.core.source.SourcePreferences
 import kotlinx.coroutines.flow.first
@@ -124,6 +125,10 @@ fun pluginModule(directory: Scope.() -> File): Module = module {
             },
             downgradeFallbackEnabled = {
                 scope.getOrNull<SettingsPreferences>()?.downloadFallbackHighestQuality?.first() ?: false
+            },
+            // 延迟到真正需要兜底时再取路由，避免构建期与 AudioSourceRouter 互相依赖
+            community = { query, level ->
+                (scope.getOrNull<PlaybackRepository>() as? AudioSourceRouter)?.resolveCommunityUrl(query, level)
             }
         )
     }

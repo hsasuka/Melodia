@@ -24,11 +24,18 @@ class DownloadUrlResolverTest {
         private val fallback: Boolean = true,
         private val link: PluginDownloadLink? = null,
         private val pluginThrows: Boolean = false,
-        private val platformInfo: SongPlaybackInfo? = null
+        private val platformInfo: SongPlaybackInfo? = null,
+        private val communityUrl: String? = null
     ) {
         var pluginCalls = 0
             private set
         var pluginLevel: String? = null
+            private set
+        var communityCalls = 0
+            private set
+        var communitySongId: Long? = null
+            private set
+        var communityLevel: String? = null
             private set
 
         val resolver = DownloadUrlResolver(
@@ -40,7 +47,13 @@ class DownloadUrlResolverTest {
                 if (pluginThrows) throw IllegalStateException("插件出错")
                 link
             },
-            platformResolver = { _, _, _, _ -> platformInfo }
+            platformResolver = { _, _, _, _ -> platformInfo },
+            community = { query, level ->
+                communityCalls++
+                communitySongId = query.songId.toLongOrNull()
+                communityLevel = level
+                communityUrl
+            }
         )
     }
 
@@ -64,6 +77,7 @@ class DownloadUrlResolverTest {
         assertEquals("exhigh", download.level)
         assertFalse(download.fromPlugin)
         assertEquals(0, fixture.pluginCalls)
+        assertEquals(0, fixture.communityCalls)
     }
 
     @Test
@@ -71,6 +85,7 @@ class DownloadUrlResolverTest {
         val fixture = Fixture(SongDownloadUrlResponse(code = -1), fallback = false, link = link())
         assertEquals("获取下载链接失败", rejected(fixture.resolver.resolve(1, "exhigh", query)))
         assertEquals(0, fixture.pluginCalls)
+        assertEquals(0, fixture.communityCalls)
     }
 
     @Test
@@ -83,6 +98,41 @@ class DownloadUrlResolverTest {
         assertEquals(0L, download.size)
         assertEquals("lossless", download.level)
         assertEquals("hires", fixture.pluginLevel)
+        assertEquals(0, fixture.communityCalls)
+    }
+
+    @Test
+    fun `下载源没有结果时使用社区换源直链`() = runBlocking {
+        val fixture = Fixture(SongDownloadUrlResponse(code = -1), communityUrl = "https://cdn.example.com/community.flac")
+        val download = ready(fixture.resolver.resolve(1, "lossless", query))
+        assertTrue(download.fromPlugin)
+        assertEquals("https://cdn.example.com/community.flac", download.url)
+        assertEquals("flac", download.encodeType)
+        assertEquals(0L, download.size)
+        assertEquals("lossless", download.level)
+        assertTrue(download.headers.isEmpty())
+        assertEquals(1, fixture.pluginCalls)
+        assertEquals(1, fixture.communityCalls)
+    }
+
+    @Test
+    fun `社区换源返回试听或非法链接时按官方原因失败`() = runBlocking {
+        for (url in listOf("https://cdn.example.com/musicrep-ts/preview.mp3", "ftp://cdn.example.com/a.flac", "https://")) {
+            val fixture = Fixture(SongDownloadUrlResponse(code = -1), communityUrl = url)
+            assertEquals("获取下载链接失败", rejected(fixture.resolver.resolve(1, "standard", query)))
+            assertEquals(1, fixture.pluginCalls)
+            assertEquals(1, fixture.communityCalls)
+        }
+    }
+
+    @Test
+    fun `社区换源使用调用方传入的音质且按音质推断格式`() = runBlocking {
+        val fixture = Fixture(SongDownloadUrlResponse(code = -1), communityUrl = "https://cdn.example.com/stream?id=9")
+        val download = ready(fixture.resolver.resolve(1, "hires", query))
+        assertEquals(1L, fixture.communitySongId)
+        assertEquals("hires", fixture.communityLevel)
+        assertEquals("hires", download.level)
+        assertEquals("flac", download.encodeType)
     }
 
     @Test

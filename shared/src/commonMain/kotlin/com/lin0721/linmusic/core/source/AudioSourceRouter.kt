@@ -8,6 +8,7 @@ import com.lin0721.linmusic.core.player.PersonalFmMode
 import com.lin0721.linmusic.core.player.PlaySource
 import com.lin0721.linmusic.core.player.data.PlaybackRepository
 import com.lin0721.linmusic.core.player.data.SongPlaybackInfo
+import com.lin0721.linmusic.core.plugin.PluginTrackQuery
 import com.lin0721.linmusic.core.preferences.SettingsPreferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -151,6 +152,10 @@ class AudioSourceRouter(
         emit(Result.failure(e))
     }
 
+    // 下载链路专用：只遍历 AudioSourceProvider，复用下载请求已有的元数据，不请求官方接口
+    suspend fun resolveCommunityUrl(query: PluginTrackQuery, quality: String): String? =
+        resolveFromProviders(query, quality)?.first
+
     // 返回 直链、日志来源描述、音源名
     private suspend fun resolveCommunity(songId: Long): Triple<String, String, String>? {
         if (providers.isEmpty()) return null
@@ -160,15 +165,29 @@ class AudioSourceRouter(
         } else {
             settingsPreferences.mobileQuality.first()
         }
+        val query = PluginTrackQuery(
+            songId = songId.toString(),
+            title = track.name,
+            artists = track.ar.joinToString("/") { it.name },
+            album = track.al.name,
+            durationMs = track.dt,
+            origin = MusicPlatform.NETEASE
+        )
+        return resolveFromProviders(query, quality)
+    }
+
+    private suspend fun resolveFromProviders(query: PluginTrackQuery, quality: String): Triple<String, String, String>? {
+        if (providers.isEmpty()) return null
         for (p in providers) {
             try {
                 val r = p.resolveUrl(
-                    songId = songId.toString(),
-                    songName = track.name,
-                    artists = track.ar.joinToString("/") { it.name },
-                    albumName = track.al.name,
-                    durationMs = track.dt,
-                    quality = quality
+                    songId = query.songId,
+                    songName = query.title,
+                    artists = query.artists,
+                    albumName = query.album,
+                    durationMs = query.durationMs,
+                    quality = quality,
+                    origin = query.origin
                 )
                 if (r != null && r.url.isNotBlank() && !r.isTrial && !isTrialPlayUrl(r.url)) {
                     val platformName = com.lin0721.linmusic.core.i18n.AppI18n.current.source.platformDisplayName(p.platform)

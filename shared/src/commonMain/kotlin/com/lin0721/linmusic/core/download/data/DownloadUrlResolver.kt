@@ -12,6 +12,7 @@ import com.lin0721.linmusic.core.player.data.isTrialAudio
 import com.lin0721.linmusic.core.plugin.PluginDownloadLink
 import com.lin0721.linmusic.core.plugin.PluginTrackQuery
 import com.lin0721.linmusic.core.source.MusicPlatform
+import com.lin0721.linmusic.core.source.isTrialPlayUrl
 import kotlinx.coroutines.CancellationException
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -55,7 +56,7 @@ sealed interface DownloadUrlOutcome {
     data class Rejected(val reason: String) : DownloadUrlOutcome
 }
 
-// 官方下载接口优先；拿不到完整链接且开启换源时询问插件下载源，宿主自身不做换源
+// 官方下载接口优先；失败且开启换源时先问插件下载源，再复用社区播放换源直链
 class DownloadUrlResolver(
     private val official: suspend (songId: Long, level: String) -> SongDownloadUrlResponse,
     private val fallbackEnabled: suspend () -> Boolean = { false },
@@ -65,7 +66,9 @@ class DownloadUrlResolver(
     // 部分声音/播客节目的 mainSong 在 download/url/v1 无直链，可回退到 player/url/v1
     private val playerUrlFallback: (suspend (songId: Long, level: String) -> SongUrlItem?)? = null,
     // 所选音质不可用时是否自动向下匹配实际可用的最高音质
-    private val downgradeFallbackEnabled: suspend () -> Boolean = { false }
+    private val downgradeFallbackEnabled: suspend () -> Boolean = { false },
+    // 仅在前两者都失败时调用，直接复用 AudioSourceProvider 的播放直链
+    private val community: suspend (query: PluginTrackQuery, level: String) -> String? = { _, _ -> null }
 ) {
 
     suspend fun resolve(
@@ -278,15 +281,36 @@ class DownloadUrlResolver(
         } catch (e: Exception) {
             AppLogger.w(TAG, "插件下载源出错 $logKey", e)
             null
-        }?.takeIf { it.url.toHttpUrlOrNull() != null } ?: return null
-        return ResolvedDownload(
-            url = link.url,
-            encodeType = fileType(link),
-            size = 0,
-            level = link.quality?.lowercase()?.takeIf { qualityRank(it) >= 0 } ?: UNKNOWN_PLUGIN_LEVEL,
-            headers = sanitizeHeaders(link.headers),
-            fromPlugin = true
-        )
+        }?.takeIf { isUsableUrl(it.url) }
+        if (link != null) {
+            return ResolvedDownload(
+                url = link.url,
+                encodeType = fileType(link),
+                size = 0,
+                level = normalizeLevel(link.quality),
+                headers = sanitizeHeaders(link.headers),
+                fromPlugin = true
+            )
+        }
+        val communityUrl = try {
+            community(query, level)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLogger.w(TAG, "社区换源出错 $logKey", e)
+            null
+        }?.takeIf(::isUsableUrl)
+        if (communityUrl != null) {
+            return ResolvedDownload(
+                url = communityUrl,
+                encodeType = communityFileType(communityUrl, level),
+                size = 0,
+                level = normalizeLevel(level),
+                headers = emptyMap(),
+                fromPlugin = true
+            )
+        }
+        return null
     }
 
     private fun inferEncodeTypeFromUrl(url: String, level: String): String {
@@ -298,8 +322,28 @@ class DownloadUrlResolver(
     // 用作扩展名，只接受已知格式；插件没给时从链接后缀推断
     private fun fileType(link: PluginDownloadLink): String {
         link.type?.trim()?.lowercase()?.takeIf { it in FILE_TYPES }?.let { return it }
-        val file = link.url.substringBefore('?').substringBefore('#').substringAfterLast('/')
-        return file.substringAfterLast('.', "").lowercase().takeIf { it in FILE_TYPES } ?: "mp3"
+        return fileTypeFromUrl(link.url) ?: "mp3"
+    }
+
+    private fun communityFileType(url: String, level: String): String =
+        fileTypeFromUrl(url) ?: when (level.lowercase()) {
+            "lossless", "hires", "jyeffect", "sky", "jymaster" -> "flac"
+            else -> "mp3"
+        }
+
+    private fun fileTypeFromUrl(url: String): String? {
+        val file = url.substringBefore('?').substringBefore('#').substringAfterLast('/')
+        return file.substringAfterLast('.', "").lowercase().takeIf { it in FILE_TYPES }
+    }
+
+    private fun normalizeLevel(level: String?): String =
+        level?.lowercase()?.takeIf { qualityRank(it) >= 0 } ?: UNKNOWN_PLUGIN_LEVEL
+
+    // 下载链接必须是 http(s) 且不是试听片段
+    private fun isUsableUrl(url: String): Boolean {
+        if (url.isBlank() || isTrialPlayUrl(url)) return false
+        val parsed = url.toHttpUrlOrNull() ?: return false
+        return parsed.scheme.equals("http", ignoreCase = true) || parsed.scheme.equals("https", ignoreCase = true)
     }
 
     // OkHttp 只接受制表符与可打印 ASCII 的取值
