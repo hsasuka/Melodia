@@ -28,7 +28,7 @@ val hasReleaseSigning = releaseStoreFile != null &&
         releaseKeyPassword != null &&
         rootProject.file(releaseStoreFile).exists()
 
-// 版本号：显式 -P 参数优先；否则从最近的 v* tag 自动解析，规则与 release.yml 一致。
+// 版本号：显式 -P 参数优先；否则从最近的 v* tag 按同一套 subCode 规则解析。
 // 未找到 tag 时退回 1.0.0/1，保证无 git 环境下仍可构建。
 val explicitVersionName = project.findProperty("releaseVersionName") as String?
 val explicitVersionCode = project.findProperty("releaseVersionCode") as String?
@@ -83,6 +83,15 @@ android {
         localeFilters += listOf("zh", "zh-rCN", "zh-rTW", "zh-rHK", "en")
     }
 
+    // Tempera 引擎源码来自 qplayer submodule（固定在 852cb014），不再依赖本机目录。
+    // 朋友克隆后执行 git submodule update --init --recursive，CI 用 checkout(submodules: recursive)。
+    sourceSets {
+        getByName("main") {
+            java.srcDir("../qplayer/kmp/tempera/src/main/java")
+            assets.srcDir("../qplayer/kmp/lyrics/src/main/resources/tempera/fonts")
+        }
+    }
+
     // USB 独占输出的原生层：libusb 与等时输出流
     externalNativeBuild {
         cmake {
@@ -125,8 +134,9 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        // Tempera 引擎使用 Java 17 record/switch 语法。
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures {
         compose = true
