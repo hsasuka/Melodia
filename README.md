@@ -162,6 +162,38 @@ Repository 边界统一产出 Kotlin `Result<T>`，异常类型抽象为领域�
   - SMTC 桥接 DLL 由 Gradle 在运行与打包前自动调用 CMake 编译，需安装 CMake 与 Visual Studio（含“使用 C++ 的桌面开发”工作负载及 Windows 10/11 SDK）；本地缺少时跳过编译，运行时退回全局媒体键（发版构建传 `-PrequireSmtc=true`，编不出来直接失败）
   - 打包安装程序需安装 [WiX Toolset 3.14](https://github.com/wixtoolset/wix3/releases) 并将其 `bin` 目录加入 `PATH`（用于生成内嵌在 `setup.exe` 中的 MSI），安装与卸载程序同样由 CMake 编译；打包所用 JDK 21 由 Gradle 工具链自动下载
 
+
+### 拉取源码（含 Tempera 依赖）
+
+播放页 Tempera 动态排版歌词引擎来自 qplayer 仓库的 submodule，固定在 `852cb014`，不再依赖本机目录。首次克隆或拉取已有仓库时执行：
+
+```bash
+git clone --recurse-submodules <仓库 URL>
+cd Melodia
+# 已克隆但没带子模块时：
+git submodule update --init --recursive
+```
+
+submodule 指向的 qplayer 源码与字体按 [Apache-2.0](https://github.com/TIMER-err/qplayer/blob/master/LICENSE.md) 提供；其中 SF Pro 字体为 Apple 专有字体，公开发布 APK 前请确认授权。
+
+
+### 跟随上游更新与协作
+
+你的 fork 中 `main` 只同步原上游，`custom_feature` 承载定制提交：
+
+```bash
+git fetch upstream
+git switch main
+git merge --ff-only upstream/main
+git push origin main
+
+git switch custom_feature
+git rebase main
+git push --force-with-lease origin custom_feature
+```
+
+qplayer 上游更新时，先在自己的 qplayer fork 里同步 `upstream/master`，再在 Melodia 中执行 `git submodule update --remote qplayer` 并提交 `qplayer` 指针。朋友 fork 你的仓库后，从 `custom_feature` 建分支，PR 的 base 选 `custom_feature`。
+
 ### 常用命令
 
 - **Android 调试构建**：
@@ -188,8 +220,7 @@ Repository 边界统一产出 Kotlin `Result<T>`，异常类型抽象为领域�
 ### 混淆与签名说明
 
 - **代码裁剪与混淆**：`release` 构建已开启 R8 压缩与混淆保护。项目对 Retrofit 接口与 `@Serializable` 数据传输类配置了显式 Keep 规则，确保混淆后的运行安全。
-- **签名机制**：签名材料从版本控制外部注入（读取 `local.properties` 或 CI 环境变量）。若未配置正式签名，将自动回退为 Debug 签名，确保本地可编译出可运行的 APK。完整签名与自动化发版配置请参阅 [RELEASE_SIGNING.md](RELEASE_SIGNING.md)。
-- **CI 流水线**：向 `main` 分支推送或提交 PR 时自动运行 `app`、`shared` 与 `desktopApp` 的单元测试、桌面端编译检查与 Android Release 构建验证；推送版本 Tag 时并行打 Android 正式签名 APK 与桌面端安装包（Windows runner），两端都成功后一并发布到 GitHub Release，详见 [RELEASE_SIGNING.md](RELEASE_SIGNING.md)。
+- **签名机制**：签名材料从版本控制外部注入（读取 `local.properties`）。若未配置正式签名，将自动回退为 Debug 签名，确保本地可编译出可运行的 APK。完整签名配置请参阅 [RELEASE_SIGNING.md](RELEASE_SIGNING.md)。
 
 ---
 
