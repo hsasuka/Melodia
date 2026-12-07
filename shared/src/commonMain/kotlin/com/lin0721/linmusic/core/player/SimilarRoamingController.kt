@@ -48,7 +48,7 @@ class SimilarRoamingController(
     fun prepare() {
         queue.takeSnapshot()
         queue.setPlayMode(PlayMode.LIST_LOOP)
-        stateStore.savePlayMode(PlayMode.LIST_LOOP)
+        // 漫游只临时覆盖实际 PlayMode，不写用户四态设置
         lastTriggeredSongId = -1L
     }
 

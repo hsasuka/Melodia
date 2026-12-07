@@ -34,7 +34,10 @@ import com.lin0721.linmusic.core.preferences.PlayerButton
 import com.lin0721.linmusic.core.preferences.PlayerButtonLayout
 import com.lin0721.linmusic.core.preferences.PlayerButtonLayoutConfig
 import com.lin0721.linmusic.core.ui.components.MelodiaIconButton
+import com.lin0721.linmusic.core.player.PlayerManager
+import org.koin.compose.koinInject
 import com.lin0721.linmusic.core.player.PlayMode
+import com.lin0721.linmusic.core.player.DesiredPlayMode
 import com.lin0721.linmusic.core.ui.interaction.pressScale
 import com.lin0721.linmusic.core.ui.theme.LocalUiMotion
 import com.lin0721.linmusic.core.ui.theme.MelodiaColors
@@ -58,7 +61,9 @@ import com.lin0721.linmusic.core.ui.icons.Infinity
 import com.lin0721.linmusic.core.ui.icons.Moon
 import com.lin0721.linmusic.core.ui.icons.Replay15
 import com.lin0721.linmusic.core.ui.icons.Sparkle
+import com.lin0721.linmusic.core.ui.icons.Subtitles
 import com.lin0721.linmusic.core.ui.icons.ThumbDown
+
 
 // 主控件行：左槽位、上一曲、播放暂停、下一曲、右槽位
 @Composable
@@ -70,6 +75,8 @@ fun PlaybackControls(
     onToggleShuffle: () -> Unit,
     onToggleRepeat: () -> Unit,
     playMode: PlayMode,
+    desiredPlayMode: DesiredPlayMode = DesiredPlayMode.LIST_LOOP,
+    onOpenTemperaLyrics: () -> Unit = {},
     isRoaming: Boolean = false,
     onDisableRoaming: () -> Unit = {},
     isIntelligence: Boolean = false,
@@ -103,6 +110,7 @@ fun PlaybackControls(
     val leftKey = if (prevIdx > 0) resolvedButtons[0] else null
     val rightKey = if (nextIdx >= 0 && nextIdx < resolvedButtons.lastIndex) resolvedButtons[nextIdx + 1] else null
 
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -111,8 +119,8 @@ fun PlaybackControls(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (leftKey != null) {
-            if (!isPersonalFm && leftKey == PlayerButton.SHUFFLE.key && (isRoaming || isIntelligence)) {
+        if (leftKey != null && leftKey != PlayerButton.NONE.key) {
+            if (!isPersonalFm && leftKey == PlayerButton.PLAY_MODE.key && (isRoaming || isIntelligence)) {
                 MelodiaIconButton(
                     onClick = {
                         if (isRoaming) onDisableRoaming() else onDisableIntelligence()
@@ -130,6 +138,8 @@ fun PlaybackControls(
                 PlayerSlotButton(
                     buttonKey = leftKey,
                     playMode = playMode,
+                    desiredPlayMode = desiredPlayMode,
+                    onOpenTemperaLyrics = onOpenTemperaLyrics,
                     onToggleShuffle = onToggleShuffle,
                     onToggleRepeat = onToggleRepeat,
                     isPersonalFm = isPersonalFm,
@@ -176,10 +186,12 @@ fun PlaybackControls(
             }
         }
 
-        if (rightKey != null) {
+        if (rightKey != null && rightKey != PlayerButton.NONE.key) {
             PlayerSlotButton(
                 buttonKey = rightKey,
                 playMode = playMode,
+                desiredPlayMode = desiredPlayMode,
+                onOpenTemperaLyrics = onOpenTemperaLyrics,
                 onToggleShuffle = onToggleShuffle,
                 onToggleRepeat = onToggleRepeat,
                 isPersonalFm = isPersonalFm,
@@ -207,6 +219,8 @@ fun PlaybackControls(
 internal fun PlayerSlotButton(
     buttonKey: String,
     playMode: PlayMode,
+    desiredPlayMode: DesiredPlayMode = DesiredPlayMode.LIST_LOOP,
+    onOpenTemperaLyrics: () -> Unit = {},
     onToggleShuffle: () -> Unit,
     onToggleRepeat: () -> Unit,
     isPersonalFm: Boolean,
@@ -227,8 +241,11 @@ internal fun PlayerSlotButton(
     inactiveTint: Color = MelodiaColors.TextSecondary
 ) {
     val coreStrings = S.player.core
+    val localPlayerManager: PlayerManager = koinInject()
     when (buttonKey) {
-        PlayerButton.SHUFFLE.key -> MelodiaIconButton(onClick = onToggleShuffle, modifier = modifier) {
+        PlayerButton.SHUFFLE.key -> MelodiaIconButton(onClick = {
+            onToggleShuffle()
+        }, modifier = modifier) {
             Icon(
                 MelodiaIcons.Shuffle,
                 contentDescription = coreStrings.shuffleDesc,
@@ -244,17 +261,40 @@ internal fun PlayerSlotButton(
                 modifier = Modifier.size(iconSize)
             )
         }
+        PlayerButton.TEMPERA_LYRICS.key -> MelodiaIconButton(onClick = {
+            onOpenTemperaLyrics()
+        }, modifier = modifier) {
+            Icon(
+                MelodiaIcons.Subtitles,
+                contentDescription = "动态排版歌词",
+                tint = activeTint,
+                modifier = Modifier.size(iconSize)
+            )
+        }
         PlayerButton.PLAY_MODE.key -> MelodiaIconButton(
-            onClick = if (playMode == PlayMode.LIST_LOOP) onToggleRepeat else onToggleShuffle,
-            modifier = modifier
+            onClick = {
+                val next = when (desiredPlayMode) {
+                    DesiredPlayMode.LIST_LOOP -> DesiredPlayMode.SINGLE_LOOP
+                    DesiredPlayMode.SINGLE_LOOP -> DesiredPlayMode.SHUFFLE
+                    DesiredPlayMode.SHUFFLE -> DesiredPlayMode.HEART
+                    DesiredPlayMode.HEART -> DesiredPlayMode.LIST_LOOP
+                }
+                localPlayerManager.setDesiredPlayMode(next)
+            },
         ) {
             Icon(
-                when (playMode) {
-                    PlayMode.LIST_LOOP -> MelodiaIcons.Repeat
-                    PlayMode.SINGLE_LOOP -> MelodiaIcons.RepeatOne
-                    PlayMode.SHUFFLE -> MelodiaIcons.Shuffle
+                when (desiredPlayMode) {
+                    DesiredPlayMode.LIST_LOOP -> MelodiaIcons.Repeat
+                    DesiredPlayMode.SINGLE_LOOP -> MelodiaIcons.RepeatOne
+                    DesiredPlayMode.SHUFFLE -> MelodiaIcons.Shuffle
+                    DesiredPlayMode.HEART -> MelodiaIcons.Sparkle
                 },
-                contentDescription = coreStrings.playModeLabel(playMode),
+                contentDescription = when (desiredPlayMode) {
+                    DesiredPlayMode.LIST_LOOP -> coreStrings.playModeListLoop
+                    DesiredPlayMode.SINGLE_LOOP -> coreStrings.playModeSingleLoop
+                    DesiredPlayMode.SHUFFLE -> coreStrings.playModeShuffle
+                    DesiredPlayMode.HEART -> S.player.queue.queueModeHeart
+                },
                 tint = activeTint,
                 modifier = Modifier.size(iconSize)
             )
@@ -400,6 +440,8 @@ fun PlaybackControlRow(
     onToggleShuffle: () -> Unit,
     onToggleRepeat: () -> Unit,
     playMode: PlayMode,
+    desiredPlayMode: DesiredPlayMode = DesiredPlayMode.LIST_LOOP,
+    onOpenTemperaLyrics: () -> Unit = {},
     showModeButtons: Boolean,
     modifier: Modifier = Modifier,
     scale: Float = 1f,
@@ -462,6 +504,8 @@ fun PlaybackControlRow(
                 else -> PlayerSlotButton(
                     buttonKey = button,
                     playMode = playMode,
+                    desiredPlayMode = desiredPlayMode,
+                    onOpenTemperaLyrics = onOpenTemperaLyrics,
                     onToggleShuffle = onToggleShuffle,
                     onToggleRepeat = onToggleRepeat,
                     isPersonalFm = isPersonalFm,

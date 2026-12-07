@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.player.PlayMode
+import com.lin0721.linmusic.core.player.DesiredPlayMode
 import com.lin0721.linmusic.core.platform.AlbumId
 import com.lin0721.linmusic.core.platform.PlaylistId
 import com.lin0721.linmusic.core.share.SongShareLink
@@ -128,11 +129,12 @@ fun PlaylistScreen(
     val common = S.common
     val motion = LocalUiMotion.current
     val settingsPreferences = koinInject<com.lin0721.linmusic.core.preferences.SettingsPreferences>()
+    val playerManager: com.lin0721.linmusic.core.player.PlayerManager = koinInject()
     val showTrackIndex by settingsPreferences.playlistTrackIndexEnabled.collectAsStateWithLifecycle(false)
     val uiState      by viewModel.uiState.collectAsStateWithLifecycle()
     val currentTrack by viewModel.playerManager.nowPlaying.collectAsStateWithLifecycle()
     val isPlaying by viewModel.playerManager.playWhenReady.collectAsStateWithLifecycle()
-    val playMode by viewModel.playerManager.playMode.collectAsStateWithLifecycle()
+    val desiredPlayMode by playerManager.desiredPlayMode.collectAsStateWithLifecycle()
     val playContext by viewModel.playerManager.playContext.collectAsStateWithLifecycle()
     val likedSongIds by viewModel.likedSongIds.collectAsStateWithLifecycle()
     val unplayableIds by viewModel.unplayableIds.collectAsStateWithLifecycle()
@@ -349,7 +351,7 @@ fun PlaylistScreen(
                 )
                 val canComment = !state.isReadOnlyKugou && (isKugou || (state.playlist.id > 0L && !isPluginCollectionId(state.playlist.id)))
                 val canShare = state.shareRawId(isAlbum) != null
-                val isShuffleActive = playMode == PlayMode.SHUFFLE
+                val isShuffleActive = desiredPlayMode == DesiredPlayMode.SHUFFLE || desiredPlayMode == DesiredPlayMode.HEART
                 // 当前播放队列的来源是否就是这个歌单（playContext 存的是歌单名）
                 val isThisPlaylistContext = playContext == state.playlist.name
                 val isCurrentlyPlayingThis = isThisPlaylistContext && isPlaying
@@ -690,14 +692,14 @@ fun PlaylistScreen(
                             } else {
                                 // 随机开关是全局播放模式，起播时按当前开关状态决定顺序播放还是打乱播放；
                                 // 超过1000首的歌单会先补全未加载的曲目再起播
-                                viewModel.playAll(shuffle = isShuffleActive)
+                                viewModel.playAll()
                             }
                         },
                         isShuffleActive = isShuffleActive,
                         isCurrentlyPlayingThis = isCurrentlyPlayingThis,
                         onShuffleToggle = {
                             // 纯开关，不直接触发播放；复用全局播放模式，跟全屏播放器的随机按钮保持一致
-                            viewModel.playerManager.toggleShuffle()
+                            playerManager.cycleDesiredPlayMode()
                         },
                         onLikeClick = { songId ->
                             viewModel.prepareCollectDialog(songId)

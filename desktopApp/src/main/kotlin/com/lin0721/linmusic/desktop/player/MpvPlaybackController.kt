@@ -22,6 +22,8 @@ import com.lin0721.linmusic.core.player.NowPlaying
 import com.lin0721.linmusic.core.player.PersonalFmController
 import com.lin0721.linmusic.core.player.PersonalFmMode
 import com.lin0721.linmusic.core.player.PlayMode
+import com.lin0721.linmusic.core.player.DesiredPlayMode
+import com.lin0721.linmusic.core.player.toPlayMode
 import com.lin0721.linmusic.core.player.PlaySource
 import com.lin0721.linmusic.core.player.PlaybackController.Companion.CONTEXT_INTELLIGENCE
 import com.lin0721.linmusic.core.player.PlaybackController.Companion.CONTEXT_PERSONAL_FM
@@ -177,6 +179,8 @@ class MpvPlaybackController(
     private var intelligenceRequestSeq = 0L
     override val currentIndex: StateFlow<Int> = playbackQueue.currentIndex
     override val playMode: StateFlow<PlayMode> = playbackQueue.playMode
+    private val _desiredPlayMode = MutableStateFlow(DesiredPlayMode.LIST_LOOP)
+    override val desiredPlayMode: StateFlow<DesiredPlayMode> = _desiredPlayMode.asStateFlow()
     override val queue: StateFlow<List<QueueItem>> = playbackQueue.items
 
     override val currentQueueItem: StateFlow<QueueItem?> = combine(playbackQueue.items, playbackQueue.currentIndex) { items, index ->
@@ -753,6 +757,20 @@ class MpvPlaybackController(
                 PlayMode.SINGLE_LOOP -> PlayMode.LIST_LOOP
             }
         )
+    }
+
+    override fun cycleDesiredPlayMode() {
+        if (personalFm.isPersonalFm) return
+        val next = when (_desiredPlayMode.value) {
+            DesiredPlayMode.LIST_LOOP -> DesiredPlayMode.SINGLE_LOOP
+            DesiredPlayMode.SINGLE_LOOP -> DesiredPlayMode.SHUFFLE
+            DesiredPlayMode.SHUFFLE -> DesiredPlayMode.HEART
+            DesiredPlayMode.HEART -> DesiredPlayMode.LIST_LOOP
+        }
+        // PC 端暂不接入心动接口，直接回落列表，避免显示无法生效的心动态
+        val effective = if (next == DesiredPlayMode.HEART) DesiredPlayMode.LIST_LOOP else next
+        _desiredPlayMode.value = effective
+        applyMode(effective.toPlayMode())
     }
 
     private fun applyMode(mode: PlayMode) {

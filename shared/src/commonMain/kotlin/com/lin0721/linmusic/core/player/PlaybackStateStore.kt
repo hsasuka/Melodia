@@ -13,8 +13,10 @@ class PlaybackStateStore(
 ) {
 
     val playModeChanges: Flow<PlayMode> get() = preferences.playMode
+    val desiredPlayModeChanges: Flow<DesiredPlayMode> get() = preferences.desiredPlayMode
 
     suspend fun loadPlayMode(): PlayMode = preferences.playMode.first()
+    suspend fun loadDesiredPlayMode(): DesiredPlayMode = preferences.desiredPlayMode.first()
 
     suspend fun loadQueueState(): QueueState = preferences.queueState.first()
 
@@ -24,6 +26,10 @@ class PlaybackStateStore(
 
     fun savePlayMode(mode: PlayMode) {
         scope.launch { preferences.savePlayMode(mode) }
+    }
+
+    fun saveDesiredPlayMode(mode: DesiredPlayMode) {
+        scope.launch { preferences.saveDesiredPlayMode(mode) }
     }
 
     // 队列内容在协程内读取，保证落盘的是写入时刻的最新队列。

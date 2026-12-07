@@ -41,6 +41,7 @@ import com.lin0721.linmusic.core.model.OutputAudioInfo
 import com.lin0721.linmusic.core.model.PlaybackQuality
 import com.lin0721.linmusic.core.model.PlaybackSourceInfo
 import com.lin0721.linmusic.core.model.PlaybackSourceKind
+import com.lin0721.linmusic.core.model.isLikedSongsPlaylist
 import com.lin0721.linmusic.core.model.StreamAudioInfo
 import com.lin0721.linmusic.core.player.ffmpeg.FfmpegComponentManager
 import com.lin0721.linmusic.core.player.ffmpeg.PlaybackErrorAction
@@ -284,6 +285,8 @@ class PlayerManager(
     private var intelligenceRequestSeq = 0L
     override val currentIndex: StateFlow<Int> = playbackQueue.currentIndex
     override val playMode: StateFlow<PlayMode> = playbackQueue.playMode
+    private val _desiredPlayMode = MutableStateFlow(DesiredPlayMode.LIST_LOOP)
+    override val desiredPlayMode: StateFlow<DesiredPlayMode> = _desiredPlayMode.asStateFlow()
     override val queue: StateFlow<List<QueueItem>> = playbackQueue.items
 
     // 当前播放队列项，便于界面提取 localUri 等额外上下文
@@ -510,7 +513,9 @@ class PlayerManager(
         }
 
         scope.launch {
-            playbackQueue.setPlayMode(stateStore.loadPlayMode())
+            val desired = stateStore.loadDesiredPlayMode()
+            _desiredPlayMode.value = desired
+            playbackQueue.setPlayMode(desired.toPlayMode())
             // 恢复队列
             try {
                 val qs = stateStore.loadQueueState()
@@ -719,7 +724,51 @@ class PlayerManager(
         )
     }
 
-    // 设置队列并从指定位置开始播放
+    private fun isValidIntelligenceSeed(item: QueueItem): Boolean =
+        item.localUri == null && item.effectivePlatform == MusicPlatform.NETEASE
+
+    // 心动只认网易云「我喜欢的音乐」作为种子来源；其它来源都不进入心动
+    private suspend fun resolveIntelligencePlaylistId(source: PlaySource?): Long? {
+        val uid = userPreferences?.userProfile?.first()?.uid
+        if (source != null &&
+            source.kind == PlaySource.Kind.PLAYLIST &&
+            source.platform == MusicPlatform.NETEASE &&
+            isLikedSongsPlaylist(source.name, source.id, uid)
+        ) {
+            AppLogger.d(TAG, "心动来源命中当前红心歌单：id=${source.id}, name=${source.name}")
+            return source.id
+        }
+        val likedId = repository.getLikedPlaylistId().getOrNull().also {
+            if (it == null) AppLogger.d(TAG, "心动来源判定失败：无法获取我喜欢的音乐歌单ID")
+        } ?: return null
+        val candidate = source?.takeIf {
+            it.kind == PlaySource.Kind.PLAYLIST &&
+                it.platform == MusicPlatform.NETEASE &&
+                it.id == likedId
+        } ?: run {
+            AppLogger.d(TAG, "心动来源判定失败：source=${source?.id}/${source?.kind}/${source?.platform}，likedId=$likedId")
+            return null
+        }
+        return candidate.id
+    }
+
+    private fun fallbackFromHeart(
+        seq: Long,
+        items: List<QueueItem>,
+        startIndex: Int,
+        playContext: String?,
+        source: PlaySource?,
+        startPositionMs: Long,
+        forPlayAll: Boolean
+    ) {
+        if (seq != intelligenceRequestSeq) return
+        AppLogger.d(TAG, "心动不可用，回落列表模式：context=$playContext, forPlayAll=$forPlayAll")
+        saveDesiredMode(DesiredPlayMode.LIST_LOOP)
+        playQueueInternal(items, startIndex, playContext, source, startPositionMs, forPlayAll)
+    }
+
+
+    // 设置队列并从指定位置开始播放；点击单曲保持 startIndex 对应曲目在首位
     override fun playQueue(
         items: List<QueueItem>,
         startIndex: Int,
@@ -728,42 +777,63 @@ class PlayerManager(
         startPositionMs: Long
     ) {
         if (items.isEmpty()) return
-        val seq = ++intelligenceRequestSeq
-        playQueueInternal(items, startIndex, playContext, source, startPositionMs)
-        if (playContext == null && _intelligencePreferred.value &&
-            IntelligenceModePolicy.isNeteaseLikedPlaylistSource(source)
-        ) {
-            val seedItem = items.getOrNull(startIndex.coerceIn(items.indices)) ?: return
+        val seed = items[startIndex.coerceIn(items.indices)]
+        if (_desiredPlayMode.value == DesiredPlayMode.HEART && isValidIntelligenceSeed(seed)) {
+            val seq = ++intelligenceRequestSeq
             scope.launch {
-                val likedId = repository.getLikedPlaylistId().getOrNull() ?: return@launch
-                if (!IntelligenceModePolicy.canAutoEnter(
-                        intelligencePreferred = _intelligencePreferred.value,
-                        playContext = playContext,
-                        source = source,
-                        likedPlaylistId = likedId,
-                        seedItem = seedItem
-                    ) || intelligenceRequestSeq != seq
-                ) return@launch
-                val tracks = repository.getIntelligenceSongs(seedItem.songId, likedId).first().getOrNull()
-                // 请求期间用户已切歌则放弃替换，避免切回种子歌曲
-                if (intelligenceRequestSeq != seq || playbackQueue.currentItem()?.songId != seedItem.songId) return@launch
-                if (!tracks.isNullOrEmpty()) {
-                    val intelligenceItems = listOf(seedItem) + tracks.map { track ->
-                        QueueItem(
-                            songId = track.id,
-                            title = track.name,
-                            artist = track.ar.joinToString("/") { it.name },
-                            coverUrl = track.al.picUrl
-                        )
-                    }
-                    playQueueInternal(intelligenceItems, 0, CONTEXT_INTELLIGENCE, source, startPositionMs)
-                } else {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, AppI18n.current.player.core.heartModeFallbackToast, Toast.LENGTH_SHORT).show()
-                    }
+                val playlistId = resolveIntelligencePlaylistId(source)
+                if (seq != intelligenceRequestSeq || playlistId == null) {
+                    fallbackFromHeart(seq, items, startIndex, playContext, source, startPositionMs, false)
+                    return@launch
                 }
+                val tracks = repository.getIntelligenceSongs(seed.songId, playlistId).first().getOrNull()
+                if (seq != intelligenceRequestSeq) return@launch
+                if (tracks.isNullOrEmpty()) {
+                    fallbackFromHeart(seq, items, startIndex, playContext, source, startPositionMs, false)
+                    return@launch
+                }
+                val heartItems = listOf(seed) + tracks.map { track ->
+                    QueueItem(track.id, track.name, track.ar.joinToString("/") { it.name }, track.al.picUrl)
+                }
+                playQueueInternal(heartItems, 0, CONTEXT_INTELLIGENCE, source, startPositionMs)
             }
+            return
         }
+        if (_desiredPlayMode.value == DesiredPlayMode.HEART) {
+            saveDesiredMode(DesiredPlayMode.LIST_LOOP)
+        }
+        playQueueInternal(items, startIndex, playContext, source, startPositionMs)
+    }
+
+    // 播放全部：随机整队列洗牌；心动仅在我喜欢的音乐歌单生效
+    override fun playAllQueue(items: List<QueueItem>, playContext: String?, source: PlaySource?) {
+        if (items.isEmpty()) return
+        val seed = items[0]
+        if (_desiredPlayMode.value == DesiredPlayMode.HEART && isValidIntelligenceSeed(seed)) {
+            val seq = ++intelligenceRequestSeq
+            scope.launch {
+                val playlistId = resolveIntelligencePlaylistId(source)
+                if (seq != intelligenceRequestSeq || playlistId == null) {
+                    fallbackFromHeart(seq, items, 0, playContext, source, 0L, true)
+                    return@launch
+                }
+                val tracks = repository.getIntelligenceSongs(seed.songId, playlistId).first().getOrNull()
+                if (seq != intelligenceRequestSeq) return@launch
+                if (tracks.isNullOrEmpty()) {
+                    fallbackFromHeart(seq, items, 0, playContext, source, 0L, true)
+                    return@launch
+                }
+                val heartItems = tracks.map { track ->
+                    QueueItem(track.id, track.name, track.ar.joinToString("/") { it.name }, track.al.picUrl)
+                }
+                playQueueInternal(heartItems, 0, CONTEXT_INTELLIGENCE, source, 0L, true)
+            }
+            return
+        }
+        if (_desiredPlayMode.value == DesiredPlayMode.HEART) {
+            saveDesiredMode(DesiredPlayMode.LIST_LOOP)
+        }
+        playQueueInternal(items, 0, playContext, source, 0L, true)
     }
 
     private fun playQueueInternal(
@@ -771,9 +841,14 @@ class PlayerManager(
         startIndex: Int,
         playContext: String?,
         source: PlaySource?,
-        startPositionMs: Long
+        startPositionMs: Long,
+        forPlayAll: Boolean = false
     ) {
         if (items.isEmpty()) return
+
+        if (playContext == "本地音乐" && _desiredPlayMode.value == DesiredPlayMode.HEART) {
+            saveDesiredMode(DesiredPlayMode.LIST_LOOP)
+        }
 
         if (playContext != PlaybackController.CONTEXT_PERSONAL_FM) {
             personalFm.cancel()
@@ -796,7 +871,7 @@ class PlayerManager(
         val isLoadedBeforeReplace = isCurrentTrackLoaded()
         val isPendingBeforeReplace = pendingSkipFromIndex != null
         val targetBeforeReplace = items[startIndex.coerceIn(items.indices)]
-        val willReuseLoaded = canReuseLoadedTrack(
+        val willReuseLoaded = !forPlayAll && canReuseLoadedTrack(
             loadedMediaId = loadedMediaIdBeforeReplace,
             loadedItem = loadedItemBeforeReplace,
             isLoaded = isLoadedBeforeReplace,
@@ -805,14 +880,15 @@ class PlayerManager(
             playContext = playContext,
             startPositionMs = startPositionMs
         )
-        val willReusePending = _playWhenReady.value && isSamePendingTrack(
+        val willReusePending = !forPlayAll && _playWhenReady.value && isSamePendingTrack(
             isPendingSwitch = isPendingBeforeReplace,
             pendingItem = loadedItemBeforeReplace,
             target = targetBeforeReplace,
             playContext = playContext,
             startPositionMs = startPositionMs
         )
-        val isSeedBeforeReplace = (playContext == CONTEXT_INTELLIGENCE || playContext == SimilarRoamingController.CONTEXT_ROAMING) &&
+        val isSeedBeforeReplace = !forPlayAll &&
+            (playContext == CONTEXT_INTELLIGENCE || playContext == SimilarRoamingController.CONTEXT_ROAMING) &&
             targetBeforeReplace.songId == playingSongId
         if (!willReuseLoaded && !willReusePending && !isSeedBeforeReplace) {
             flushCurrentPodcastProgress(markFinished = false)
@@ -820,7 +896,7 @@ class PlayerManager(
 
         playbackQueue.setPlayContext(playContext)
         playbackQueue.setPlaySource(source)
-        playbackQueue.replaceAll(items, startIndex)
+        if (forPlayAll) playbackQueue.replaceAllForPlayAll(items, startIndex) else playbackQueue.replaceAll(items, startIndex)
         consecutiveErrors = 0
         saveQueueState()
         scheduleQueueLoudness()
@@ -1051,7 +1127,7 @@ class PlayerManager(
         if (!playbackQueue.reverseOrder()) return
         if (wasShuffle) {
             controllerHolder.setRepeatMode(PlayMode.LIST_LOOP)
-            stateStore.savePlayMode(PlayMode.LIST_LOOP)
+            saveDesiredMode(DesiredPlayMode.LIST_LOOP)
         }
         prefetchJob?.cancel()
         prefetchedNextUrl = null
@@ -1089,10 +1165,97 @@ class PlayerManager(
         applyMode(nextMode, currentItem)
     }
 
-    private fun applyMode(newMode: PlayMode, currentItem: QueueItem?) {
+    override fun cycleDesiredPlayMode() {
+        if (personalFm.isPersonalFm) {
+            AppLogger.d(TAG, "四态切换忽略：FM 播放中")
+            return
+        }
+        val next = when (_desiredPlayMode.value) {
+            DesiredPlayMode.LIST_LOOP -> DesiredPlayMode.SINGLE_LOOP
+            DesiredPlayMode.SINGLE_LOOP -> DesiredPlayMode.SHUFFLE
+            DesiredPlayMode.SHUFFLE -> DesiredPlayMode.HEART
+            DesiredPlayMode.HEART -> DesiredPlayMode.LIST_LOOP
+        }
+        AppLogger.d(TAG, "四态切换 ${_desiredPlayMode.value} -> $next")
+        setDesiredPlayMode(next)
+    }
+
+    override fun setDesiredPlayMode(mode: DesiredPlayMode) {
+        if (personalFm.isPersonalFm) return
+        if (mode == DesiredPlayMode.HEART) {
+            val currentItem = playbackQueue.currentItem()
+            if (currentItem == null || !isValidIntelligenceSeed(currentItem)) {
+                AppLogger.d(TAG, "心动切换拒绝：当前曲目不是可用网易云种子")
+                saveDesiredMode(DesiredPlayMode.LIST_LOOP)
+                applyMode(PlayMode.LIST_LOOP, currentItem, updateDesired = false)
+                return
+            }
+            if (playbackQueue.playContext.value == CONTEXT_INTELLIGENCE) {
+                saveDesiredMode(DesiredPlayMode.HEART)
+                setIntelligencePreferred(true)
+                return
+            }
+            val seq = ++intelligenceRequestSeq
+            val source = playbackQueue.playSource.value
+            scope.launch {
+                val playlistId = resolveIntelligencePlaylistId(source)
+                if (seq != intelligenceRequestSeq || playlistId == null) {
+                    AppLogger.d(TAG, "心动切换拒绝：来源不是我喜欢的音乐歌单")
+                    saveDesiredMode(DesiredPlayMode.LIST_LOOP)
+                    applyMode(PlayMode.LIST_LOOP, playbackQueue.currentItem(), updateDesired = false)
+                    return@launch
+                }
+                saveDesiredMode(DesiredPlayMode.HEART)
+                enterHeartModeForCurrent(currentItem, playlistId)
+            }
+            return
+        }
+        if (_desiredPlayMode.value == DesiredPlayMode.HEART ||
+            playbackQueue.playContext.value == CONTEXT_INTELLIGENCE
+        ) {
+            disableIntelligence()
+        }
+        saveDesiredMode(mode)
+        applyMode(mode.toPlayMode(), playbackQueue.currentItem(), updateDesired = false)
+    }
+
+    private fun saveDesiredMode(mode: DesiredPlayMode) {
+        _desiredPlayMode.value = mode
+        stateStore.saveDesiredPlayMode(mode)
+    }
+
+    // 切到心动态：当前歌继续播，不重载，只把后续队列替换成心动推荐
+    private fun enterHeartModeForCurrent(currentItem: QueueItem, playlistId: Long) {
+        if (playbackQueue.playContext.value == CONTEXT_INTELLIGENCE) return
+        val seq = ++intelligenceRequestSeq
+        val source = playbackQueue.playSource.value
+        scope.launch {
+            val tracks = repository.getIntelligenceSongs(currentItem.songId, playlistId).first().getOrNull()
+            if (seq != intelligenceRequestSeq || playbackQueue.currentItem()?.songId != currentItem.songId) return@launch
+            if (tracks.isNullOrEmpty()) {
+                AppLogger.d(TAG, "心动推荐为空，回落列表模式：songId=${currentItem.songId}, playlistId=$playlistId")
+                saveDesiredMode(DesiredPlayMode.LIST_LOOP)
+                applyMode(PlayMode.LIST_LOOP, playbackQueue.currentItem(), updateDesired = false)
+                return@launch
+            }
+            playbackQueue.takeSnapshot()
+            playbackQueue.setPlayContext(CONTEXT_INTELLIGENCE)
+            playbackQueue.setPlaySource(source)
+            playbackQueue.replaceWithSingle(currentItem)
+            playbackQueue.append(tracks.map { track ->
+                QueueItem(track.id, track.name, track.ar.joinToString("/") { it.name }, track.al.picUrl)
+            })
+            playbackQueue.setPlayMode(PlayMode.LIST_LOOP)
+            controllerHolder.setRepeatMode(PlayMode.LIST_LOOP)
+            setIntelligencePreferred(true)
+            saveQueueState()
+        }
+    }
+
+    private fun applyMode(newMode: PlayMode, currentItem: QueueItem?, updateDesired: Boolean = true) {
         playbackQueue.applyMode(newMode, currentItem)
         controllerHolder.setRepeatMode(newMode)
-        stateStore.savePlayMode(newMode)
+        if (updateDesired) saveDesiredMode(newMode.toDesiredPlayMode())
         saveQueueState()
     }
 
@@ -2619,6 +2782,7 @@ class PlayerManager(
     // 关闭心动模式并还原进入前备份的队列数据
     override fun disableIntelligence() {
         setIntelligencePreferred(false)
+        saveDesiredMode(DesiredPlayMode.LIST_LOOP)
         if (playbackQueue.playContext.value != CONTEXT_INTELLIGENCE) return
         playbackQueue.exitSpecialContext()
         saveQueueState()
@@ -2630,57 +2794,12 @@ class PlayerManager(
     }
 
     override fun toggleIntelligence() {
-        // 旧版本遗留的心动队列没有偏好记录，同样视为开启
-        if (_intelligencePreferred.value || playbackQueue.playContext.value == CONTEXT_INTELLIGENCE) {
-            setIntelligencePreferred(false)
-            disableIntelligence()
-            return
-        }
-        val seq = ++intelligenceRequestSeq
-        scope.launch {
-            val isLoggedIn = userPreferences?.userProfile?.first()?.uid != null
-            if (!isLoggedIn) {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, AppI18n.current.player.core.loginNeteaseFirstToast, Toast.LENGTH_SHORT).show()
-                }
-                return@launch
-            }
-            val currentItem = playbackQueue.currentItem()
-            if (currentItem != null && currentItem.effectivePlatform != MusicPlatform.NETEASE) {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, AppI18n.current.player.core.heartModeNeteaseOnlyToast, Toast.LENGTH_SHORT).show()
-                }
-                return@launch
-            }
-            setIntelligencePreferred(true)
-            val source = playbackQueue.playSource.value
-            // 手动开启不限歌单，以当前歌为种子立即进入；playlistId 传 0 由仓库取红心歌单
-            if (currentItem != null) {
-                val tracks = repository.getIntelligenceSongs(currentItem.songId, 0L).first().getOrNull()
-                if (intelligenceRequestSeq != seq || playbackQueue.currentItem()?.songId != currentItem.songId) return@launch
-                if (!tracks.isNullOrEmpty()) {
-                    val intelligenceItems = listOf(currentItem) + tracks.map { track ->
-                        QueueItem(
-                            songId = track.id,
-                            title = track.name,
-                            artist = track.ar.joinToString("/") { it.name },
-                            coverUrl = track.al.picUrl
-                        )
-                    }
-                    playQueueInternal(intelligenceItems, 0, CONTEXT_INTELLIGENCE, source, 0L)
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, AppI18n.current.player.core.heartModeEnabledToast, Toast.LENGTH_SHORT).show()
-                    }
-                } else {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, AppI18n.current.player.core.heartModeFetchFailedToast, Toast.LENGTH_SHORT).show()
-                    }
-                }
-            } else {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, AppI18n.current.player.core.heartModeLikedOnlyToast, Toast.LENGTH_SHORT).show()
-                }
-            }
+        if (_desiredPlayMode.value == DesiredPlayMode.HEART ||
+            playbackQueue.playContext.value == CONTEXT_INTELLIGENCE
+        ) {
+            setDesiredPlayMode(DesiredPlayMode.LIST_LOOP)
+        } else {
+            setDesiredPlayMode(DesiredPlayMode.HEART)
         }
     }
 

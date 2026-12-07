@@ -8,6 +8,7 @@ import com.lin0721.linmusic.core.log.AppLogger
 import com.lin0721.linmusic.core.network.NetworkStateProvider
 import com.lin0721.linmusic.core.model.Track
 import com.lin0721.linmusic.core.model.PlaybackSourceKind
+import com.lin0721.linmusic.core.model.isLikedSongsPlaylist
 import com.lin0721.linmusic.core.model.mergePrivilege
 import com.lin0721.linmusic.core.librarystore.RecentStore
 import com.lin0721.linmusic.core.network.AppError
@@ -202,7 +203,9 @@ class PlaybackRepositoryImpl(
         }
         val playlistsResult = userPlaylistRepository.getUserPlaylists(uid).first()
         val playlists = playlistsResult.getOrElse { return Result.failure(it) }
-        val likedId = playlists.firstOrNull { it.isLikedPlaylist && it.userId == uid }?.id
+        val likedId = playlists.firstOrNull {
+            it.isLikedPlaylist || isLikedSongsPlaylist(it.name, it.id, uid)
+        }?.id
             ?: run {
                 AppLogger.w(TAG, "心动模式未找到红心歌单 uid=$uid playlists=${playlists.size}")
                 return Result.failure(AppError.BizError(-1, null))

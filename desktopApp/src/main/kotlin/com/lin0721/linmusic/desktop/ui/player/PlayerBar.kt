@@ -562,7 +562,7 @@ internal class PlayerBarParts(
                 }
             }
             HostAction.CYCLE_PLAY_MODE -> if (!isPersonalFm) {
-                if (playMode == PlayMode.LIST_LOOP) controller.toggleRepeat() else controller.toggleShuffle()
+                controller.cycleDesiredPlayMode()
             }
             HostAction.TOGGLE_NOW_PLAYING -> onToggleNowPlaying()
             HostAction.TOGGLE_LYRICS_VIEW -> onToggleLyricsView()

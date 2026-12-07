@@ -183,7 +183,7 @@ class MelodiaPlaybackService : MediaSessionService() {
     private var isFloatingLyricLocked = false
     private var isPersonalFm = false
     private var isPodcast = false
-    private var currentPlayMode = PlayMode.LIST_LOOP
+    private var currentDesiredPlayMode = DesiredPlayMode.LIST_LOOP
     private var isPendingForegroundActive = false
     private var isLanLinkKeepaliveEnabled = true
     private var isKeepaliveForegroundActive = false
@@ -320,9 +320,10 @@ class MelodiaPlaybackService : MediaSessionService() {
                 }
         }
 
+
         serviceScope.launch {
-            routingPlaybackController.playMode.collect { mode ->
-                currentPlayMode = mode
+            routingPlaybackController.desiredPlayMode.collect { mode ->
+                currentDesiredPlayMode = mode
                 updateMediaSessionButtons()
                 triggerNotificationUpdate()
             }
@@ -927,10 +928,11 @@ class MelodiaPlaybackService : MediaSessionService() {
 
     private fun playModePresentation(): Pair<Int, String> {
         val system = AppI18n.current.system
-        return when (currentPlayMode) {
-            PlayMode.LIST_LOOP -> R.drawable.ic_repeat to system.notificationModeListLoop
-            PlayMode.SINGLE_LOOP -> R.drawable.ic_repeat_one to system.notificationModeSingleLoop
-            PlayMode.SHUFFLE -> R.drawable.ic_shuffle to system.notificationModeShuffle
+        return when (currentDesiredPlayMode) {
+            DesiredPlayMode.LIST_LOOP -> R.drawable.ic_repeat to system.notificationModeListLoop
+            DesiredPlayMode.SINGLE_LOOP -> R.drawable.ic_repeat_one to system.notificationModeSingleLoop
+            DesiredPlayMode.SHUFFLE -> R.drawable.ic_shuffle to system.notificationModeShuffle
+            DesiredPlayMode.HEART -> R.drawable.ic_heart_mode to system.notificationHeartMode
         }
     }
 
@@ -1264,7 +1266,7 @@ class MelodiaPlaybackService : MediaSessionService() {
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
                 ACTION_TOGGLE_PLAY_MODE -> {
-                    routingPlaybackController.rotatePlayMode()
+                    playerManager.cycleDesiredPlayMode()
                     updateMediaSessionButtons()
                     triggerNotificationUpdate()
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))

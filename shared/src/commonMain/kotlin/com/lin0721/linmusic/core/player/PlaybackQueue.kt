@@ -103,6 +103,9 @@ class PlaybackQueue {
         if (_playMode.value == PlayMode.SHUFFLE) {
             playItems = shufflePreservingCurrent(items, safeIndex)
             _currentIndex.value = 0
+        } else if (_playMode.value == PlayMode.SINGLE_LOOP) {
+            playItems = listOf(items[safeIndex])
+            _currentIndex.value = 0
         } else {
             playItems = items
             _currentIndex.value = safeIndex
@@ -119,10 +122,27 @@ class PlaybackQueue {
         if (_playMode.value == PlayMode.SHUFFLE) {
             playItems = shufflePreservingCurrent(items, startIndex)
             _currentIndex.value = 0
+        } else if (_playMode.value == PlayMode.SINGLE_LOOP) {
+            playItems = listOf(items[startIndex.coerceIn(items.indices)])
+            _currentIndex.value = 0
         } else {
             playItems = items
             _currentIndex.value = startIndex.coerceIn(0, items.size - 1)
         }
+        _items.value = playItems
+    }
+
+    // 播放全部：随机模式整队列重新洗牌，不把 startIndex 固定到首位
+    fun replaceAllForPlayAll(items: List<QueueItem>, startIndex: Int) {
+        if (items.isEmpty()) return
+        originalItems = items
+        val safeIndex = startIndex.coerceIn(0, items.size - 1)
+        playItems = when (_playMode.value) {
+            PlayMode.SHUFFLE -> items.shuffled()
+            PlayMode.SINGLE_LOOP -> listOf(items[safeIndex])
+            PlayMode.LIST_LOOP -> items
+        }
+        _currentIndex.value = if (_playMode.value == PlayMode.LIST_LOOP) safeIndex else 0
         _items.value = playItems
     }
 
@@ -266,7 +286,10 @@ class PlaybackQueue {
                 playItems = originalItems
                 _currentIndex.value = originalItems.indexOfFirst { it.songId == currentItem.songId }.coerceAtLeast(0)
             }
-            PlayMode.SINGLE_LOOP -> return
+            PlayMode.SINGLE_LOOP -> {
+                playItems = listOf(currentItem)
+                _currentIndex.value = 0
+            }
         }
         _items.value = playItems
     }

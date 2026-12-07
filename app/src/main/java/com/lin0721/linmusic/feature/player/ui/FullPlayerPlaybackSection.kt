@@ -35,6 +35,7 @@ import com.lin0721.linmusic.core.ui.theme.uiTween
 import com.lin0721.linmusic.feature.podcast.ui.PodcastPlayerState
 import com.lin0721.linmusic.core.player.PersonalFmMode
 import com.lin0721.linmusic.core.player.PlayMode
+import com.lin0721.linmusic.core.player.DesiredPlayMode
 import com.lin0721.linmusic.core.player.PlaybackController
 import com.lin0721.linmusic.core.player.PodcastSeekPolicy
 import com.lin0721.linmusic.core.player.PodcastSpeedPolicy
@@ -81,6 +82,7 @@ fun LazyListScope.fullPlayerPlaybackSection(
     currentPositionProvider: () -> Long,
     duration: Long,
     playMode: PlayMode,
+    desiredPlayMode: DesiredPlayMode = DesiredPlayMode.LIST_LOOP,
     onClose: () -> Unit,
     onMoreClick: () -> Unit,
     onToggleLike: () -> Unit,
@@ -277,7 +279,9 @@ fun LazyListScope.fullPlayerPlaybackSection(
                 onPlayPrevious = onPlayPrevious,
                 onToggleShuffle = onToggleShuffle,
                 onToggleRepeat = onToggleRepeat,
+                onOpenTemperaLyrics = onTemperaLyricsClick,
                 playMode = playMode,
+                desiredPlayMode = desiredPlayMode,
                 isRoaming = playContext == "similar_roaming",
                 onDisableRoaming = onDisableRoaming,
                 isIntelligence = playContext == "intelligence",

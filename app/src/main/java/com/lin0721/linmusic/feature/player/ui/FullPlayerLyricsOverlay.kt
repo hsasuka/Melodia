@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import com.lin0721.linmusic.core.plugin.LayoutCoverColors
 import com.lin0721.linmusic.core.plugin.resolve
 import com.lin0721.linmusic.core.player.PlayMode
+import com.lin0721.linmusic.core.player.DesiredPlayMode
 import com.lin0721.linmusic.core.ui.theme.ImmersiveTheme
 import com.lin0721.linmusic.core.ui.theme.PlayerBackdropPalette
 import com.lin0721.linmusic.core.ui.theme.uiSpring
@@ -55,6 +56,9 @@ fun FullPlayerLyricsOverlay(
     lyricPositionProvider: () -> Long = currentPositionProvider,
     duration: Long,
     playMode: PlayMode,
+    desiredPlayMode: DesiredPlayMode = DesiredPlayMode.LIST_LOOP,
+    onCycleDesiredPlayMode: () -> Unit = {},
+    onOpenTemperaLyrics: () -> Unit = {},
     onSeek: (Long) -> Unit,
     onClose: () -> Unit,
     onTogglePlay: () -> Unit,
@@ -145,6 +149,9 @@ fun FullPlayerLyricsOverlay(
                 onPlayNext = onPlayNext,
                 onPlayPrevious = onPlayPrevious,
                 playMode = playMode,
+                desiredPlayMode = desiredPlayMode,
+                onCycleDesiredPlayMode = onCycleDesiredPlayMode,
+                onOpenTemperaLyrics = onOpenTemperaLyrics,
                 onToggleShuffle = onToggleShuffle,
                 onToggleRepeat = onToggleRepeat,
                 onMoreClick = onMoreClick,

@@ -62,6 +62,7 @@ import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.ui.components.MelodiaDragHandle
 import com.lin0721.linmusic.core.ui.components.MelodiaIconButton
 import com.lin0721.linmusic.core.player.PlayMode
+import com.lin0721.linmusic.core.player.DesiredPlayMode
 import com.lin0721.linmusic.core.ui.interaction.pressable
 import com.lin0721.linmusic.core.ui.theme.BottomSheetShape
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaWindowSizeClass
@@ -690,6 +691,9 @@ fun FullScreenControls(
     onPlayNext: () -> Unit,
     onPlayPrevious: () -> Unit,
     playMode: PlayMode,
+    desiredPlayMode: DesiredPlayMode = DesiredPlayMode.LIST_LOOP,
+    onCycleDesiredPlayMode: () -> Unit = {},
+    onOpenTemperaLyrics: () -> Unit = {},
     onToggleShuffle: () -> Unit,
     onToggleRepeat: () -> Unit,
     secondaryMode: String,
@@ -855,6 +859,8 @@ fun FullScreenControls(
                 PlayerSlotButton(
                     buttonKey = leftKey,
                     playMode = playMode,
+                    desiredPlayMode = desiredPlayMode,
+                    onOpenTemperaLyrics = onOpenTemperaLyrics,
                     onToggleShuffle = onToggleShuffle,
                     onToggleRepeat = onToggleRepeat,
                     isPersonalFm = isPersonalFm,
@@ -954,6 +960,8 @@ fun FullScreenControls(
                 PlayerSlotButton(
                     buttonKey = rightKey,
                     playMode = playMode,
+                    desiredPlayMode = desiredPlayMode,
+                    onOpenTemperaLyrics = onOpenTemperaLyrics,
                     onToggleShuffle = onToggleShuffle,
                     onToggleRepeat = onToggleRepeat,
                     isPersonalFm = isPersonalFm,

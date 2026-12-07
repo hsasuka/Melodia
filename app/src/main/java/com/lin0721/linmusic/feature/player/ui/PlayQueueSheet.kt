@@ -41,6 +41,7 @@ import com.lin0721.linmusic.core.ui.components.MelodiaTextButton
 import com.lin0721.linmusic.core.ui.components.MelodiaButton
 import com.lin0721.linmusic.core.player.PersonalFmMode
 import com.lin0721.linmusic.core.player.PlayMode
+import com.lin0721.linmusic.core.player.DesiredPlayMode
 import com.lin0721.linmusic.core.player.PlaySource
 import com.lin0721.linmusic.core.player.PlaybackController
 import com.lin0721.linmusic.core.player.QueueItem
@@ -87,7 +88,9 @@ fun PlayQueueSheet(
     queue: List<QueueItem>,
     currentIndex: Int,
     playMode: PlayMode,
+    desiredPlayMode: DesiredPlayMode = DesiredPlayMode.LIST_LOOP,
     playContext: String?,
+    onCycleDesiredPlayMode: () -> Unit = {},
     playSource: PlaySource? = null,
     onSourceClick: (() -> Unit)? = null,
     isPlaying: Boolean,
@@ -356,7 +359,7 @@ fun PlayQueueSheet(
                 ?: playContext?.takeIf { it != PlaybackController.CONTEXT_PODCAST }
 
             PlayModeInfoRow(
-                playMode = playMode,
+                desiredPlayMode = desiredPlayMode,
                 playContext = playContext,
                 sourceLabel = sourceLabel,
                 onSourceClick = if (onSourceClick != null && sourceDestination != null) {
@@ -372,7 +375,7 @@ fun PlayQueueSheet(
                 },
                 personalFmMode = personalFmMode,
                 compact = isShortScreen,
-                onToggleShuffle = onToggleShuffle,
+                onCycleDesiredPlayMode = onCycleDesiredPlayMode,
                 onDisableRoaming = onDisableRoaming,
                 onDisableIntelligence = onDisableIntelligence,
                 onPersonalFmModeClick = {
@@ -605,22 +608,6 @@ fun PlayQueueSheet(
             }
             }
 
-            BottomActionRow(
-                playMode = playMode,
-                playContext = playContext,
-                sleepTimerRemaining = sleepTimerRemaining,
-                onToggleShuffle = onToggleShuffle,
-                onDisableRoaming = onDisableRoaming,
-                onDisableIntelligence = onDisableIntelligence,
-                onDisablePersonalFm = onDisablePersonalFm,
-                onShowTimerClick = {
-                    scope.launch {
-                        sheetState.hide()
-                        onDismiss()
-                        onShowTimerClick()
-                    }
-                }
-            )
         }
     }
 }
@@ -691,13 +678,13 @@ private fun QueueHeader(
 
 @Composable
 private fun PlayModeInfoRow(
-    playMode: PlayMode,
+    desiredPlayMode: DesiredPlayMode = DesiredPlayMode.LIST_LOOP,
     playContext: String?,
     sourceLabel: String? = playContext,
     onSourceClick: (() -> Unit)? = null,
     personalFmMode: PersonalFmMode = PersonalFmMode.DEFAULT,
     compact: Boolean,
-    onToggleShuffle: () -> Unit,
+    onCycleDesiredPlayMode: () -> Unit,
     onDisableRoaming: () -> Unit,
     onDisableIntelligence: () -> Unit,
     onPersonalFmModeClick: () -> Unit = {}
@@ -716,9 +703,9 @@ private fun PlayModeInfoRow(
         val (icon, label) = when {
             isPersonalFm -> MelodiaIcons.Radio to queueStrings.queueModePersonalFm(queueStrings.fmModeName(personalFmMode))
             isRoaming -> MelodiaIcons.Infinity to queueStrings.queueModeRoaming
-            isIntelligence -> MelodiaIcons.Sparkle to queueStrings.queueModeHeart
-            playMode == PlayMode.LIST_LOOP -> MelodiaIcons.Repeat to coreStrings.playModeListLoop
-            playMode == PlayMode.SINGLE_LOOP -> MelodiaIcons.RepeatOne to coreStrings.playModeSingleLoop
+            isIntelligence || desiredPlayMode == DesiredPlayMode.HEART -> MelodiaIcons.Sparkle to queueStrings.queueModeHeart
+            desiredPlayMode == DesiredPlayMode.LIST_LOOP -> MelodiaIcons.Repeat to coreStrings.playModeListLoop
+            desiredPlayMode == DesiredPlayMode.SINGLE_LOOP -> MelodiaIcons.RepeatOne to coreStrings.playModeSingleLoop
             else -> MelodiaIcons.Shuffle to coreStrings.playModeShuffle
         }
         Row(
@@ -730,7 +717,7 @@ private fun PlayModeInfoRow(
                         isPersonalFm -> onPersonalFmModeClick()
                         isRoaming -> onDisableRoaming()
                         isIntelligence -> onDisableIntelligence()
-                        else -> onToggleShuffle()
+                        else -> onCycleDesiredPlayMode()
                     }
                 }
                 .padding(horizontal = 12.dp, vertical = 6.dp),

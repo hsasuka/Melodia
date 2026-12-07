@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.lin0721.linmusic.core.player.LyricsSource
 import com.lin0721.linmusic.core.player.PersonalFmMode
 import com.lin0721.linmusic.core.player.PlayMode
+import com.lin0721.linmusic.core.player.DesiredPlayMode
 import com.lin0721.linmusic.core.player.PlaybackController
 import com.lin0721.linmusic.core.player.PodcastSeekPolicy
 import com.lin0721.linmusic.core.player.PodcastSpeedPolicy
@@ -87,6 +88,8 @@ class FullPlayerLayoutParts(
     val currentPositionProvider: () -> Long,
     val duration: Long,
     val playMode: PlayMode,
+    val desiredPlayMode: DesiredPlayMode = DesiredPlayMode.LIST_LOOP,
+    val onCycleDesiredPlayMode: () -> Unit = {},
     val animateLyricsMesh: Boolean,
     val connectedDevice: AudioDeviceInfo?,
     val remoteDeviceName: String? = null,
@@ -162,7 +165,7 @@ class FullPlayerLayoutParts(
             HostAction.SEEK_FORWARD -> onSeek((currentPositionProvider() + SEEK_STEP_MS).coerceAtMost(displayDuration))
             HostAction.SEEK_BACK -> onSeek((currentPositionProvider() - SEEK_STEP_MS).coerceAtLeast(0L))
             HostAction.TOGGLE_LIKE -> if (podcast.isPodcast) onToggleSubscribe() else onToggleLike()
-            HostAction.CYCLE_PLAY_MODE -> if (playMode == PlayMode.LIST_LOOP) onToggleRepeat() else onToggleShuffle()
+            HostAction.CYCLE_PLAY_MODE -> onCycleDesiredPlayMode()
             HostAction.OPEN_LYRICS -> onOpenFullScreenLyrics()
             HostAction.OPEN_QUEUE -> onQueueClick()
             HostAction.OPEN_COMMENTS -> onCommentsClick()
@@ -314,6 +317,8 @@ class FullPlayerLayoutParts(
                 onToggleShuffle = onToggleShuffle,
                 onToggleRepeat = onToggleRepeat,
                 playMode = playMode,
+                desiredPlayMode = desiredPlayMode,
+                onOpenTemperaLyrics = onOpenTemperaLyrics,
                 isPersonalFm = playContext == PlaybackController.CONTEXT_PERSONAL_FM,
                 onTrashFm = onTrashFm,
                 showModeButtons = !podcast.isPodcast,

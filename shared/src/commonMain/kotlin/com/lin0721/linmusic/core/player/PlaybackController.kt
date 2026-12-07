@@ -24,6 +24,7 @@ private val NO_PLAYBACK_QUALITY: StateFlow<PlaybackQuality?> = MutableStateFlow(
 private val NO_PLAYBACK_SOURCE: StateFlow<PlaybackSourceInfo?> = MutableStateFlow(null)
 private val DEFAULT_PLAYBACK_SPEED: StateFlow<Float> = MutableStateFlow(PodcastSpeedPolicy.DEFAULT_SPEED)
 private val NO_INTELLIGENCE_PREFERRED: StateFlow<Boolean> = MutableStateFlow(false)
+private val DEFAULT_DESIRED_PLAY_MODE: StateFlow<DesiredPlayMode> = MutableStateFlow(DesiredPlayMode.LIST_LOOP)
 
 // 播放门面的跨平台契约，各平台以各自播放引擎实现
 interface PlaybackController {
@@ -62,6 +63,8 @@ interface PlaybackController {
     val intelligencePreferred: StateFlow<Boolean> get() = NO_INTELLIGENCE_PREFERRED
     val currentIndex: StateFlow<Int>
     val playMode: StateFlow<PlayMode>
+    // 用户期望的四态播放模式；特殊上下文临时覆盖 playMode 时不改变这里
+    val desiredPlayMode: StateFlow<DesiredPlayMode> get() = DEFAULT_DESIRED_PLAY_MODE
     val queue: StateFlow<List<QueueItem>>
     val currentQueueItem: StateFlow<QueueItem?>
     val previousQueueItem: StateFlow<QueueItem?>
@@ -80,6 +83,13 @@ interface PlaybackController {
         source: PlaySource? = null,
         startPositionMs: Long = 0L
     )
+
+    // 播放全部：随机模式下整队列随机起播，心动模式下走推荐接口；点击单曲仍用 playQueue
+    fun playAllQueue(
+        items: List<QueueItem>,
+        playContext: String? = null,
+        source: PlaySource? = null
+    ) = playQueue(items, 0, playContext, source)
     fun playAudio(
         songId: Long,
         url: String,
@@ -117,6 +127,9 @@ interface PlaybackController {
     fun toggleShuffle()
     fun toggleRepeat()
     fun rotatePlayMode()
+    // 四态按钮：列表 → 单曲 → 随机 → 心动 → 列表
+    fun cycleDesiredPlayMode() {}
+    fun setDesiredPlayMode(mode: DesiredPlayMode) {}
     fun pause()
     fun resume()
     fun togglePlayPause()

@@ -228,12 +228,12 @@ class PlaybackQueueTest {
     }
 
     @Test
-    fun `切到单曲循环不重排队列`() {
+    fun `切到单曲循环队列只显示当前曲目`() {
         val queue = queueOf(1, 2, 3, startIndex = 1)
         val current = queue.currentItem()
         queue.applyMode(PlayMode.SINGLE_LOOP, current)
-        assertEquals(listOf(1L, 2L, 3L), queue.ids())
-        assertEquals(1, queue.currentIndex.value)
+        assertEquals(listOf(2L), queue.ids())
+        assertEquals(0, queue.currentIndex.value)
         assertEquals(PlayMode.SINGLE_LOOP, queue.playMode.value)
     }
 

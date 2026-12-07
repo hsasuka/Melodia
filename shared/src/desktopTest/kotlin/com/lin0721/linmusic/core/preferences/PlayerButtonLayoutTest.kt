@@ -17,8 +17,8 @@ class PlayerButtonLayoutTest {
     fun `空值解码返回默认配置且左右槽位与工具行与现状一致`() {
         assertEquals(PlayerButtonLayout.DEFAULT, PlayerButtonLayout.decode(null))
         assertEquals(PlayerButtonLayout.DEFAULT, PlayerButtonLayout.decode("   "))
-        assertEquals(PlayerButton.SHUFFLE, PlayerButtonLayout.DEFAULT.leftSlot)
-        assertEquals(PlayerButton.REPEAT, PlayerButtonLayout.DEFAULT.rightSlot)
+        assertEquals(PlayerButton.PLAY_MODE, PlayerButtonLayout.DEFAULT.leftSlot)
+        assertEquals(PlayerButton.TEMPERA_LYRICS, PlayerButtonLayout.DEFAULT.rightSlot)
 
         val visibleActions = PlayerButtonLayout.DEFAULT.actionButtons
             .filter { it.visible }
@@ -32,7 +32,7 @@ class PlayerButtonLayoutTest {
             PlayerActionButtonSetting(item, visible = item == PlayerButton.MORE || item == PlayerButton.SLEEP_TIMER)
         }
         val config = PlayerButtonLayoutConfig(
-            leftSlot = PlayerButton.HEART_MODE,
+            leftSlot = PlayerButton.PLAY_MODE,
             rightSlot = PlayerButton.LIKE,
             actionButtons = customActions
         )
@@ -48,8 +48,8 @@ class PlayerButtonLayoutTest {
         val raw = "left=device;right=unknown;actions=more:1,invalid:1,more:0,share:0"
         val decoded = PlayerButtonLayout.decode(raw)
 
-        assertEquals(PlayerButton.SHUFFLE, decoded.leftSlot)
-        assertEquals(PlayerButton.REPEAT, decoded.rightSlot)
+        assertEquals(PlayerButton.PLAY_MODE, decoded.leftSlot)
+        assertEquals(PlayerButton.TEMPERA_LYRICS, decoded.rightSlot)
         assertEquals(PlayerButton.ACTION_CANDIDATES.size, decoded.actionButtons.size)
         assertEquals(PlayerButton.MORE, decoded.actionButtons[0].item)
         assertTrue(decoded.actionButtons[0].visible)
@@ -61,7 +61,7 @@ class PlayerButtonLayoutTest {
     @Test
     fun `按键替换覆盖内置与插件控制行并兼容私人FM和播客`() {
         val config = PlayerButtonLayout.DEFAULT.copy(
-            leftSlot = PlayerButton.HEART_MODE,
+            leftSlot = PlayerButton.PLAY_MODE,
             rightSlot = PlayerButton.SEEK_FORWARD
         )
 
@@ -71,7 +71,7 @@ class PlayerButtonLayoutTest {
             isPersonalFm = false,
             isPodcast = false
         )
-        assertEquals(listOf("heartMode", "previous", "playPause", "next", "seekForward"), normal)
+        assertEquals(listOf("playMode", "previous", "playPause", "next", "seekForward"), normal)
 
         val fm = PlayerButtonLayout.resolveControlButtons(
             buttons = CONTROL_BUTTONS,
@@ -79,7 +79,7 @@ class PlayerButtonLayoutTest {
             isPersonalFm = true,
             isPodcast = false
         )
-        assertEquals(listOf("dislike", "previous", "playPause", "next"), fm)
+        assertEquals(listOf("dislike", "previous", "playPause", "next", "temperaLyrics"), fm)
 
         // 播客固定为对称的快退 15 秒 / 快进 15 秒，不受歌曲模式自定义槽位影响
         val podcast = PlayerButtonLayout.resolveControlButtons(
@@ -98,7 +98,7 @@ class PlayerButtonLayoutTest {
             isPersonalFm = false,
             isPodcast = false
         )
-        assertEquals(listOf("heartMode", "previous", "playPause", "next", CONTROL_PLAY_MODE), pluginResolved)
+        assertEquals(listOf("playMode", "previous", "playPause", "next", CONTROL_PLAY_MODE), pluginResolved)
 
         val pluginPodcastResolved = PlayerButtonLayout.resolveControlButtons(
             buttons = pluginButtons,
@@ -162,13 +162,13 @@ class PlayerButtonLayoutTest {
     fun `可视化编辑纯逻辑支持槽位替换工具行显隐切换与排序`() {
         val base = PlayerButtonLayout.DEFAULT
 
-        val leftReplaced = PlayerButtonLayout.replaceSlot(base, PlayerLayoutEditTarget.LEFT_SLOT, PlayerButton.HEART_MODE)
-        assertEquals(PlayerButton.HEART_MODE, leftReplaced.leftSlot)
-        assertEquals(PlayerButton.REPEAT, leftReplaced.rightSlot)
+        val leftReplaced = PlayerButtonLayout.replaceSlot(base, PlayerLayoutEditTarget.LEFT_SLOT, PlayerButton.LIKE)
+        assertEquals(PlayerButton.LIKE, leftReplaced.leftSlot)
+        assertEquals(PlayerButton.TEMPERA_LYRICS, leftReplaced.rightSlot)
 
         // 工具行专用按钮不能放进槽位
         val invalidSlot = PlayerButtonLayout.replaceSlot(leftReplaced, PlayerLayoutEditTarget.RIGHT_SLOT, PlayerButton.QUEUE)
-        assertEquals(PlayerButton.REPEAT, invalidSlot.rightSlot)
+        assertEquals(PlayerButton.TEMPERA_LYRICS, invalidSlot.rightSlot)
 
         // 切换工具行显隐
         val toggledMore = PlayerButtonLayout.toggleActionButton(invalidSlot, PlayerButton.MORE)

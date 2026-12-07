@@ -9,6 +9,7 @@ import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.feature.listentogether.ui.ListenTogetherPlayerEntry
 import com.lin0721.linmusic.core.player.PersonalFmMode
 import com.lin0721.linmusic.core.player.PlayMode
+import com.lin0721.linmusic.core.player.DesiredPlayMode
 import com.lin0721.linmusic.core.player.PlaySource
 import com.lin0721.linmusic.core.player.PlaybackController
 import com.lin0721.linmusic.core.player.QueueItem
@@ -32,6 +33,7 @@ fun FullPlayerSheets(
     queue: List<QueueItem>,
     currentQueueIndex: Int,
     playMode: PlayMode,
+    desiredPlayMode: DesiredPlayMode = DesiredPlayMode.LIST_LOOP,
     playContext: String?,
     playSource: PlaySource? = null,
     onSourceClick: (() -> Unit)? = null,
@@ -65,6 +67,7 @@ fun FullPlayerSheets(
     onMoveQueueItem: (from: Int, to: Int) -> Unit,
     onReverseQueue: (() -> Unit)? = null,
     onToggleShuffle: () -> Unit,
+    onCycleDesiredPlayMode: () -> Unit = {},
     onClearQueue: () -> Unit,
     onDisableRoaming: () -> Unit,
     onDisableIntelligence: () -> Unit,
@@ -99,6 +102,8 @@ fun FullPlayerSheets(
             queue = queue,
             currentIndex = currentQueueIndex,
             playMode = playMode,
+            desiredPlayMode = desiredPlayMode,
+            onCycleDesiredPlayMode = onCycleDesiredPlayMode,
             playContext = playContext,
             playSource = playSource,
             onSourceClick = onSourceClick,

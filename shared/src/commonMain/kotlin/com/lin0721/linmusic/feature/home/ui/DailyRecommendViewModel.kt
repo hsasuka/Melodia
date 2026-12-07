@@ -413,13 +413,13 @@ class DailyRecommendViewModel(
     fun play(startIndex: Int = 0) {
         val (songs, context) = activeSongsAndContext() ?: return
         val items = songs.map { it.toQueueItem() }
-        playerManager.playQueue(items, startIndex.coerceIn(0, items.lastIndex), playContext = context)
+        playerManager.playAllQueue(items, playContext = context)
     }
 
     fun shuffle() {
         val (songs, context) = activeSongsAndContext() ?: return
-        val items = songs.map { it.toQueueItem() }.shuffled()
-        playerManager.playQueue(items, 0, playContext = context)
+        val items = songs.map { it.toQueueItem() }
+        playerManager.playAllQueue(items, playContext = context)
     }
 
     fun addAllToQueue() {

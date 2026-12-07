@@ -390,7 +390,7 @@ private fun rememberPlaylistPlaybackState(
     val playDisplayed: (Boolean) -> Unit = remember(customView, viewOf, unplayableIds, viewModel) {
         { shuffle ->
             if (customView) {
-                viewModel.playAll(shuffle)
+                viewModel.playAll()
             } else {
                 viewModel.ensureAllTracksLoaded { all ->
                     val ordered = viewOf(all).let { if (shuffle) it.shuffled() else it }

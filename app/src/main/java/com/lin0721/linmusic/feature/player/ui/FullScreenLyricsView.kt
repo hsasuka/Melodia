@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.lin0721.linmusic.core.player.PlayMode
+import com.lin0721.linmusic.core.player.DesiredPlayMode
 import com.lin0721.linmusic.core.player.domain.LyricLine
 import com.lin0721.linmusic.core.preferences.PlayerButtonLayout
 import com.lin0721.linmusic.core.ui.theme.uiSpring
@@ -101,6 +102,9 @@ fun FullScreenLyricsView(
     onPlayNext: () -> Unit,
     onPlayPrevious: () -> Unit,
     playMode: PlayMode,
+    desiredPlayMode: DesiredPlayMode = DesiredPlayMode.LIST_LOOP,
+    onCycleDesiredPlayMode: () -> Unit = {},
+    onOpenTemperaLyrics: () -> Unit = {},
     onToggleShuffle: () -> Unit,
     onToggleRepeat: () -> Unit,
     onMoreClick: () -> Unit,
@@ -458,6 +462,9 @@ fun FullScreenLyricsView(
                         onPlayNext = onPlayNext,
                         onPlayPrevious = onPlayPrevious,
                         playMode = playMode,
+                        desiredPlayMode = desiredPlayMode,
+                        onCycleDesiredPlayMode = onCycleDesiredPlayMode,
+                        onOpenTemperaLyrics = onOpenTemperaLyrics,
                         onToggleShuffle = onToggleShuffle,
                         onToggleRepeat = onToggleRepeat,
                         secondaryMode = fullScreenLyricSecondaryMode,

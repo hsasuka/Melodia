@@ -16,6 +16,22 @@ import kotlin.math.absoluteValue
 
 enum class PlayMode { LIST_LOOP, SINGLE_LOOP, SHUFFLE }
 
+// 用户期望的四态播放模式；FM/漫游/特殊上下文只在内部临时覆盖 PlayMode，不修改这个值
+enum class DesiredPlayMode { LIST_LOOP, SINGLE_LOOP, SHUFFLE, HEART }
+
+fun DesiredPlayMode.toPlayMode(): PlayMode = when (this) {
+    DesiredPlayMode.LIST_LOOP -> PlayMode.LIST_LOOP
+    DesiredPlayMode.SINGLE_LOOP -> PlayMode.SINGLE_LOOP
+    DesiredPlayMode.SHUFFLE -> PlayMode.SHUFFLE
+    DesiredPlayMode.HEART -> PlayMode.LIST_LOOP
+}
+
+fun PlayMode.toDesiredPlayMode(): DesiredPlayMode = when (this) {
+    PlayMode.LIST_LOOP -> DesiredPlayMode.LIST_LOOP
+    PlayMode.SINGLE_LOOP -> DesiredPlayMode.SINGLE_LOOP
+    PlayMode.SHUFFLE -> DesiredPlayMode.SHUFFLE
+}
+
 @Serializable
 data class KugouQueueArtist(val id: String, val name: String)
 

@@ -1358,10 +1358,9 @@ class PlaylistViewModel(
         }
     }
 
-    // 播放全部：shuffle 为真则打乱后起播
-    fun playAll(shuffle: Boolean) {
-        playLoadedThenFill(shuffle) { ordered ->
-            // 离线时从第一首可播放的歌曲起播
+    // 播放全部：具体排序与心动起播交给队列层统一决定
+    fun playAll() {
+        playLoadedThenFill(forPlayAll = true) { ordered ->
             val unplayable = offlinePlayability.unplayableIds(ordered.map { it.id })
             ordered.firstOrNull { it.id !in unplayable }
         }
@@ -1369,14 +1368,13 @@ class PlaylistViewModel(
 
     // 点击某首歌起播：队列最终包含歌单全部曲目，而不只是已滚动加载的部分
     fun playTrackInPlaylist(track: Track) {
-        // 离线时置灰曲目点击无响应
         if (track.id in unplayableIds.value) return
-        playLoadedThenFill(shuffle = false) { track }
+        playLoadedThenFill { track }
     }
 
     // 超过截断阈值的大歌单逐批补全要好几秒，先用已加载部分起播，剩余曲目补全后接到队列末尾。
     // 补全跑在独立作用域里，起播后离开歌单页也能补完；队列已被换掉时由 extendQueue 按播放来源丢弃
-    private fun playLoadedThenFill(shuffle: Boolean, pickStart: suspend (ordered: List<Track>) -> Track?) {
+    private fun playLoadedThenFill(forPlayAll: Boolean = false, pickStart: suspend (ordered: List<Track>) -> Track?) {
         val state = _uiState.value as? PlaylistUiState.Success ?: return
         val playlist = state.playlist
         val pendingIds = state.pendingTrackIds
@@ -1387,12 +1385,18 @@ class PlaylistViewModel(
         } else {
             mergeExternalTracks(playlist.tracks, playlist.trackIds, entries, fullyLoaded = pendingIds.isEmpty())
         }
-        val ordered = if (shuffle) loaded.shuffled() else loaded
+        val ordered = loaded
         val source = currentPlaySource()
         queueFillJob?.cancel()
         queueFillJob = queueFillScope.launch {
             val start = pickStart(ordered) ?: return@launch
-            playSongInList(start, ordered)
+            val queueItems = ordered.map { it.toQueueItem() }
+            if (forPlayAll) {
+                playerManager.playAllQueue(queueItems, playlist.name, source)
+            } else {
+                val startIndex = ordered.indexOfFirst { it.id == start.id }.coerceAtLeast(0)
+                playerManager.playQueue(queueItems, startIndex, playlist.name, source)
+            }
             if (pendingIds.isEmpty() || source == null) return@launch
 
             val fetched = ArrayList<Track>(pendingIds.size)
@@ -1411,7 +1415,7 @@ class PlaylistViewModel(
             val rest = mergeExternalTracks(playlist.tracks + fetched, playlist.trackIds, entries, fullyLoaded = true)
                 .filter { it.id !in queuedIds }
             if (rest.isEmpty()) return@launch
-            playerManager.extendQueue(source, (if (shuffle) rest.shuffled() else rest).map { it.toQueueItem() })
+            playerManager.extendQueue(source, rest.map { it.toQueueItem() })
         }
     }
 

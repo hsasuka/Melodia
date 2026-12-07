@@ -345,12 +345,17 @@ class LocalMusicViewModel(
         _uiState.value = state.copy(searchQuery = query)
     }
 
-    // 随机只打乱本次队列，不改用户的播放模式
+    // 本地歌单播放全部交给队列层按四态处理；点击具体歌曲仍保留 startIndex 语义。
+    // 旧的 shuffle 参数保留为一次性洗牌，不改变用户四态设置。
     fun playTracks(tracks: List<LocalTrack>, start: LocalTrack? = null, shuffle: Boolean = false) {
         if (tracks.isEmpty()) return
         val queue = if (shuffle) tracks.shuffled() else tracks
-        val startIndex = if (shuffle || start == null) 0 else queue.indexOfFirst { it.uri == start.uri }.coerceAtLeast(0)
-        playerManager.playQueue(queue.map(::toQueueItem), startIndex, playContext)
+        if (start == null && !shuffle) {
+            playerManager.playAllQueue(queue.map(::toQueueItem), playContext)
+        } else {
+            val startIndex = if (shuffle || start == null) 0 else queue.indexOfFirst { it.uri == start.uri }.coerceAtLeast(0)
+            playerManager.playQueue(queue.map(::toQueueItem), startIndex, playContext)
+        }
         closeTrackMenu()
     }
 

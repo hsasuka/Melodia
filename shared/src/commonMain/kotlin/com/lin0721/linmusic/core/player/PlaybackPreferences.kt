@@ -96,6 +96,7 @@ class PlaybackPreferences(private val dataStore: DataStore<Preferences>) {
         private val KEY_POSITION = longPreferencesKey("last_position_ms")
         private val KEY_DURATION = longPreferencesKey("last_duration_ms")
         private val KEY_PLAY_MODE = stringPreferencesKey("play_mode")
+        private val KEY_DESIRED_PLAY_MODE = stringPreferencesKey("desired_play_mode")
         private val KEY_QUEUE = stringPreferencesKey("play_queue")
         private val KEY_QUEUE_INDEX = intPreferencesKey("queue_index")
         private val KEY_PLAY_CONTEXT = stringPreferencesKey("play_context")
@@ -181,6 +182,26 @@ class PlaybackPreferences(private val dataStore: DataStore<Preferences>) {
         }
     }.distinctUntilChanged()
 
+    // 用户期望的四态播放模式；旧版本没有该键时从 play_mode + intelligence_preferred 迁移
+    val desiredPlayMode: Flow<DesiredPlayMode> = dataStore.data.map { prefs ->
+        val saved = prefs[KEY_DESIRED_PLAY_MODE]?.let { name ->
+            runCatching { DesiredPlayMode.valueOf(name) }
+                .onFailure { AppLogger.w(TAG, "四态播放模式反序列化失败 value=$name", it) }
+                .getOrNull()
+        }
+        saved ?: if (prefs[KEY_INTELLIGENCE_PREFERRED] == true) {
+            DesiredPlayMode.HEART
+        } else {
+            val legacy = prefs[KEY_PLAY_MODE]
+            if (legacy.isNullOrBlank()) {
+                DesiredPlayMode.LIST_LOOP
+            } else {
+                runCatching { PlayMode.valueOf(legacy).toDesiredPlayMode() }
+                    .getOrDefault(DesiredPlayMode.LIST_LOOP)
+            }
+        }
+    }.distinctUntilChanged()
+
     suspend fun savePlaybackState(state: PlaybackState) {
         val resolvedTrackId = state.effectiveTrackId
         val resolvedLegacySongId = if (state.songId > 0L) {
@@ -206,6 +227,14 @@ class PlaybackPreferences(private val dataStore: DataStore<Preferences>) {
     suspend fun savePlayMode(mode: PlayMode) {
         dataStore.edit { prefs ->
             prefs[KEY_PLAY_MODE] = mode.name
+        }
+    }
+
+    suspend fun saveDesiredPlayMode(mode: DesiredPlayMode) {
+        dataStore.edit { prefs ->
+            prefs[KEY_DESIRED_PLAY_MODE] = mode.name
+            prefs[KEY_PLAY_MODE] = mode.toPlayMode().name
+            prefs[KEY_INTELLIGENCE_PREFERRED] = mode == DesiredPlayMode.HEART
         }
     }
 

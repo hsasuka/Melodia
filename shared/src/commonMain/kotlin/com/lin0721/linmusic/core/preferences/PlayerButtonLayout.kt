@@ -11,10 +11,12 @@ enum class PlayerButton(
     val allowInActionRow: Boolean,
     val defaultActionVisible: Boolean = false
 ) {
-    SHUFFLE("shuffle", "随机开关", allowInSlot = true, allowInActionRow = false),
-    REPEAT("repeat", "循环模式", allowInSlot = true, allowInActionRow = false),
-    PLAY_MODE("playMode", "播放模式（三态）", allowInSlot = true, allowInActionRow = false),
-    HEART_MODE("heartMode", "心动模式", allowInSlot = true, allowInActionRow = false),
+    SHUFFLE("shuffle", "随机开关", allowInSlot = false, allowInActionRow = false),
+    REPEAT("repeat", "循环模式", allowInSlot = false, allowInActionRow = false),
+    PLAY_MODE("playMode", "播放模式（四态）", allowInSlot = true, allowInActionRow = false),
+    HEART_MODE("heartMode", "心动模式", allowInSlot = false, allowInActionRow = false),
+    TEMPERA_LYRICS("temperaLyrics", "动态歌词", allowInSlot = true, allowInActionRow = false),
+    NONE("none", "无", allowInSlot = true, allowInActionRow = false),
     LIKE("like", "喜欢", allowInSlot = true, allowInActionRow = false),
     DISLIKE("dislike", "不喜欢", allowInSlot = true, allowInActionRow = false),
     SEEK_BACK("seekBack", "快退 15 秒", allowInSlot = true, allowInActionRow = false),
@@ -61,8 +63,8 @@ object PlayerButtonLayout {
     }
 
     val DEFAULT: PlayerButtonLayoutConfig = PlayerButtonLayoutConfig(
-        leftSlot = PlayerButton.SHUFFLE,
-        rightSlot = PlayerButton.REPEAT,
+        leftSlot = PlayerButton.PLAY_MODE,
+        rightSlot = PlayerButton.TEMPERA_LYRICS,
         actionButtons = DEFAULT_ACTIONS
     )
 
@@ -108,8 +110,8 @@ object PlayerButtonLayout {
 
     // 校验槽位合法性，并对工具行去重与补齐缺失项
     fun normalize(config: PlayerButtonLayoutConfig): PlayerButtonLayoutConfig {
-        val left = config.leftSlot.takeIf { it.allowInSlot } ?: PlayerButton.SHUFFLE
-        val right = config.rightSlot.takeIf { it.allowInSlot } ?: PlayerButton.REPEAT
+        val left = config.leftSlot.takeIf { it.allowInSlot } ?: PlayerButton.PLAY_MODE
+        val right = config.rightSlot.takeIf { it.allowInSlot } ?: PlayerButton.TEMPERA_LYRICS
         val distinct = config.actionButtons
             .filter { it.item.allowInActionRow }
             .distinctBy { it.item }
@@ -139,7 +141,7 @@ object PlayerButtonLayout {
                     else -> normalized.leftSlot.key
                 }
                 PlayerButton.REPEAT.key -> when {
-                    isPersonalFm -> null
+                    isPersonalFm -> PlayerButton.TEMPERA_LYRICS.key
                     isPodcast -> PlayerButton.SEEK_FORWARD.key
                     else -> normalized.rightSlot.key
                 }
@@ -147,6 +149,10 @@ object PlayerButtonLayout {
                     isPersonalFm -> PlayerButton.DISLIKE.key
                     isPodcast -> if (PlayerButton.REPEAT.key in buttons) null else PlayerButton.SEEK_FORWARD.key
                     else -> key
+                }
+                PlayerButton.HEART_MODE.key -> when {
+                    isPersonalFm -> PlayerButton.DISLIKE.key
+                    else -> PlayerButton.PLAY_MODE.key
                 }
                 else -> key
             }

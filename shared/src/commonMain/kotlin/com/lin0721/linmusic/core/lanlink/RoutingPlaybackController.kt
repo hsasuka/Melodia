@@ -3,6 +3,7 @@ package com.lin0721.linmusic.core.lanlink
 import com.lin0721.linmusic.core.model.PlaybackQuality
 import com.lin0721.linmusic.core.model.PlaybackSourceInfo
 import com.lin0721.linmusic.core.player.NowPlaying
+import com.lin0721.linmusic.core.player.DesiredPlayMode
 import com.lin0721.linmusic.core.player.PersonalFmMode
 import com.lin0721.linmusic.core.player.PlayMode
 import com.lin0721.linmusic.core.player.PlaySource
@@ -63,6 +64,7 @@ open class RoutingPlaybackController(
     override val currentIndex: StateFlow<Int> = routeFlow(localController.currentIndex, remoteController.currentIndex)
     override val playMode: StateFlow<PlayMode> = routeFlow(localController.playMode, remoteController.playMode)
     override val queue: StateFlow<List<QueueItem>> = routeFlow(localController.queue, remoteController.queue)
+    override val desiredPlayMode: StateFlow<DesiredPlayMode> = routeFlow(localController.desiredPlayMode, remoteController.desiredPlayMode)
     override val currentQueueItem: StateFlow<QueueItem?> = routeFlow(localController.currentQueueItem, remoteController.currentQueueItem)
     override val previousQueueItem: StateFlow<QueueItem?> = routeFlow(localController.previousQueueItem, remoteController.previousQueueItem)
     override val nextQueueItem: StateFlow<QueueItem?> = routeFlow(localController.nextQueueItem, remoteController.nextQueueItem)
@@ -143,6 +145,12 @@ open class RoutingPlaybackController(
     override fun toggleRepeat() = activeController.toggleRepeat()
 
     override fun rotatePlayMode() = activeController.rotatePlayMode()
+
+    override fun cycleDesiredPlayMode() {
+        activeController.cycleDesiredPlayMode()
+    }
+
+    override fun setDesiredPlayMode(mode: DesiredPlayMode) = activeController.setDesiredPlayMode(mode)
 
     override fun pause() = activeController.pause()
 

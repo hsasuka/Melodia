@@ -93,6 +93,7 @@ import com.lin0721.linmusic.core.ui.icons.Favorite
 import com.lin0721.linmusic.core.ui.icons.Forward15
 import com.lin0721.linmusic.core.ui.icons.HighQuality
 import com.lin0721.linmusic.core.ui.icons.MelodiaIcons
+import com.lin0721.linmusic.core.ui.icons.Remove
 import com.lin0721.linmusic.core.ui.icons.Menu
 import com.lin0721.linmusic.core.ui.icons.Moon
 import com.lin0721.linmusic.core.ui.icons.MoreVert
@@ -848,6 +849,8 @@ private fun playerButtonIcon(item: PlayerButton): ImageVector = when (item) {
     PlayerButton.REPEAT -> MelodiaIcons.Repeat
     PlayerButton.PLAY_MODE -> MelodiaIcons.RepeatOne
     PlayerButton.HEART_MODE -> MelodiaIcons.Sparkle
+    PlayerButton.TEMPERA_LYRICS -> MelodiaIcons.Subtitles
+    PlayerButton.NONE -> MelodiaIcons.Remove
     PlayerButton.LIKE -> MelodiaIcons.Favorite
     PlayerButton.DISLIKE -> MelodiaIcons.ThumbDown
     PlayerButton.SEEK_BACK -> MelodiaIcons.Replay15

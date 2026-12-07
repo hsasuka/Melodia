@@ -121,6 +121,7 @@ import com.lin0721.linmusic.core.ui.theme.melodiaStatusBarTopPadding
 import com.lin0721.linmusic.core.ui.theme.rememberMelodiaOrientationClass
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaPlayerPanelAtStart
 import com.lin0721.linmusic.core.player.PlaySource
+import com.lin0721.linmusic.core.player.DesiredPlayMode
 import com.lin0721.linmusic.core.player.PlaybackController
 import com.lin0721.linmusic.core.player.PodcastSeekPolicy
 import com.lin0721.linmusic.core.player.PodcastSpeedPolicy
@@ -339,6 +340,17 @@ private fun FullPlayerScreenContent(
     val askDownloadQuality by viewModel.askDownloadQuality.collectAsStateWithLifecycle()
     val collectState by viewModel.collectState.collectAsStateWithLifecycle()
     val playMode by viewModel.playerManager.playMode.collectAsStateWithLifecycle()
+    val desiredPlayMode by playerManager.desiredPlayMode.collectAsStateWithLifecycle()
+
+    val cycleDesiredMode: () -> Unit = {
+        val next = when (desiredPlayMode) {
+            DesiredPlayMode.LIST_LOOP -> DesiredPlayMode.SINGLE_LOOP
+            DesiredPlayMode.SINGLE_LOOP -> DesiredPlayMode.SHUFFLE
+            DesiredPlayMode.SHUFFLE -> DesiredPlayMode.HEART
+            DesiredPlayMode.HEART -> DesiredPlayMode.LIST_LOOP
+        }
+        playerManager.setDesiredPlayMode(next)
+    }
     val playerButtonLayout by viewModel.playerButtonLayout.collectAsStateWithLifecycle()
     val intelligencePreferred by viewModel.playerManager.intelligencePreferred.collectAsStateWithLifecycle()
     val queue by viewModel.playerManager.queue.collectAsStateWithLifecycle()
@@ -939,6 +951,8 @@ private fun FullPlayerScreenContent(
             currentPositionProvider = currentPositionProvider,
             duration = duration,
             playMode = playMode,
+            desiredPlayMode = desiredPlayMode,
+            onCycleDesiredPlayMode = cycleDesiredMode,
             animateLyricsMesh = isPlaying && !isLyricsFullScreen,
             connectedDevice = connectedDevice,
             remoteDeviceName = remoteDeviceName,
@@ -1185,6 +1199,7 @@ private fun FullPlayerScreenContent(
                         currentPositionProvider = currentPositionProvider,
                         duration = duration,
                         playMode = playMode,
+                        desiredPlayMode = desiredPlayMode,
                         onClose = onClose,
                         onMoreClick = { showMoreOptionsSheet = true },
                         onToggleLike = onCollectButtonClick,
@@ -1391,7 +1406,9 @@ private fun FullPlayerScreenContent(
                         onPlayPrevious = viewModel.playerManager::playPrevious,
                         onToggleShuffle = viewModel.playerManager::toggleShuffle,
                         onToggleRepeat = viewModel.playerManager::toggleRepeat,
+                        onOpenTemperaLyrics = openTempera,
                         playMode = playMode,
+                        desiredPlayMode = desiredPlayMode,
                         isRoaming = playContext == "similar_roaming",
                         onDisableRoaming = { viewModel.playerManager.disableRoaming() },
                         isIntelligence = playContext == "intelligence",
@@ -1511,6 +1528,9 @@ private fun FullPlayerScreenContent(
             lyricPositionProvider = lyricPositionProvider,
             duration = duration,
             playMode = playMode,
+            desiredPlayMode = desiredPlayMode,
+            onCycleDesiredPlayMode = cycleDesiredMode,
+            onOpenTemperaLyrics = openTempera,
             onSeek = { timeMs ->
                 viewModel.seekToTime(timeMs)
             },
@@ -1606,6 +1626,7 @@ private fun FullPlayerScreenContent(
             queue = queue,
             currentQueueIndex = currentQueueIndex,
             playMode = playMode,
+            desiredPlayMode = desiredPlayMode,
             playContext = playContext,
             playSource = playSource,
             onSourceClick = openPlaylistSource,
@@ -1648,6 +1669,7 @@ private fun FullPlayerScreenContent(
             onMoveQueueItem = { from, to -> viewModel.playerManager.moveInQueue(from, to) },
             onReverseQueue = { viewModel.playerManager.reverseQueue() },
             onToggleShuffle = viewModel.playerManager::toggleShuffle,
+            onCycleDesiredPlayMode = cycleDesiredMode,
             onClearQueue = {
                 viewModel.clearQueue()
                 showQueueSheet = false

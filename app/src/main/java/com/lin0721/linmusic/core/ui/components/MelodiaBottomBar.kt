@@ -12,7 +12,6 @@ import com.lin0721.linmusic.core.plugin.LayoutCoverColors
 import com.lin0721.linmusic.core.plugin.LayoutEnvironment
 import com.lin0721.linmusic.core.plugin.LocalLayoutEnvironment
 import com.lin0721.linmusic.core.plugin.rememberLayoutScriptRunner
-import com.lin0721.linmusic.core.player.PlayMode
 import com.lin0721.linmusic.core.plugin.LocalLayoutCoverColors
 import com.lin0721.linmusic.core.plugin.layoutFill
 import androidx.compose.runtime.CompositionLocalProvider
@@ -66,6 +65,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import com.lin0721.linmusic.core.player.NowPlaying
+import com.lin0721.linmusic.core.player.PlayerManager
 import com.lin0721.linmusic.Screen
 import com.lin0721.linmusic.core.player.QueueItem
 import com.lin0721.linmusic.core.player.rememberQueueItemCoverUrl
@@ -105,6 +105,7 @@ import com.lin0721.linmusic.core.player.playSourceText
 import com.lin0721.linmusic.feature.player.ui.rememberPlaybackQualityLabel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 import com.lin0721.linmusic.feature.listentogether.ui.ListenTogetherCoverBadge
 import com.lin0721.linmusic.feature.player.ui.deviceLabel
 import com.lin0721.linmusic.feature.player.ui.rememberCurrentOutputDevice
@@ -908,13 +909,14 @@ private class MiniPluginState(
     val binding: PlayerBindingState,
     val lyrics: List<LyricLine>,
     val lyricIndex: Int,
-    private val viewModel: PlayerViewModel
+    private val viewModel: PlayerViewModel,
+    private val playerManager: PlayerManager,
 ) {
     fun seekTo(positionMs: Long) = viewModel.seekToTime(positionMs)
 
-    // 列表循环 → 单曲循环 → 随机 → 列表循环
+    // 四态按钮：列表 → 单曲 → 随机 → 心动
     fun cyclePlayMode() {
-        if (binding.playMode == PlayMode.LIST_LOOP) viewModel.playerManager.toggleRepeat() else viewModel.playerManager.toggleShuffle()
+        playerManager.cycleDesiredPlayMode()
     }
 }
 
@@ -928,6 +930,7 @@ private fun rememberMiniPluginState(
     isPodcast: Boolean
 ): MiniPluginState {
     val playerViewModel: PlayerViewModel = koinViewModel()
+    val playerManager: PlayerManager = koinInject()
     val songState by playerViewModel.songDetailState.collectAsStateWithLifecycle()
     val lyricIndex by playerViewModel.currentLyricIndex.collectAsStateWithLifecycle()
     val playMode by playerViewModel.playerManager.playMode.collectAsStateWithLifecycle()
@@ -950,6 +953,7 @@ private fun rememberMiniPluginState(
         ),
         lyrics = lyrics,
         lyricIndex = lyricIndex,
-        viewModel = playerViewModel
+        viewModel = playerViewModel,
+        playerManager = playerManager
     )
 }
