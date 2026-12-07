@@ -8,6 +8,7 @@ import com.lin0721.linmusic.core.source.LxHttpFetcher
 import com.lin0721.linmusic.core.source.LxPluginInfo
 import com.lin0721.linmusic.core.source.LxPluginItem
 import com.lin0721.linmusic.core.source.LxPluginRuntime
+import com.lin0721.linmusic.core.source.LxResolvedUrl
 import com.lin0721.linmusic.core.source.LxScriptHost
 import com.lin0721.linmusic.core.source.LxScriptSupport
 import com.lin0721.linmusic.core.source.LxShim
@@ -97,10 +98,10 @@ class GraalLxPluginRuntime(
         albumName: String,
         durationMs: Long,
         quality: String
-    ): String? {
+    ): LxResolvedUrl? {
         val sandbox = activeSandboxes[pluginId] ?: return null
         val callId = nextCallId.incrementAndGet()
-        val deferred = CompletableDeferred<String?>()
+        val deferred = CompletableDeferred<LxResolvedUrl?>()
         sandbox.pendingResolves[callId] = deferred
 
         val musicInfoJson = LxScriptSupport.buildMusicInfoJson(source, songId, songName, singer, albumName, durationMs)
@@ -152,14 +153,14 @@ class GraalLxPluginRuntime(
     }
 
     private suspend fun createSandbox(pluginId: String): LxSandbox {
-        val pendingResolves = ConcurrentHashMap<Int, CompletableDeferred<String?>>()
+        val pendingResolves = ConcurrentHashMap<Int, CompletableDeferred<LxResolvedUrl?>>()
         val inited = CompletableDeferred<List<String>>()
         val host = LxScriptHost(
             pluginId = pluginId,
             ioScope = ioScope,
             fetcher = fetcher,
             onInited = { inited.complete(it) },
-            onResolved = { callId, url -> pendingResolves[callId]?.complete(url) }
+            onResolved = { callId, url, backend -> pendingResolves[callId]?.complete(url?.let { LxResolvedUrl(it, backend) }) }
         )
         val script = factory.create("lx-plugin-$pluginId", host, LxShim.script("desktop"))
         host.sandbox = script
@@ -168,7 +169,7 @@ class GraalLxPluginRuntime(
 
     private class LxSandbox(
         val script: ScriptSandbox,
-        val pendingResolves: ConcurrentHashMap<Int, CompletableDeferred<String?>>,
+        val pendingResolves: ConcurrentHashMap<Int, CompletableDeferred<LxResolvedUrl?>>,
         val inited: CompletableDeferred<List<String>>
     ) {
         @Volatile

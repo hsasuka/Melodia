@@ -16,16 +16,26 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.security.MessageDigest
 
+import javax.crypto.Cipher
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.SecretKeySpec
+import java.util.concurrent.TimeUnit
 private const val TAG = "LxScriptHost"
 
 // 沙盒内 lx.request 的网络出口
-typealias LxHttpFetcher = suspend (url: String, method: String, headers: Map<String, String>, body: String) -> String
+typealias LxHttpFetcher = suspend (url: String, method: String, headers: Map<String, String>, body: String, timeoutMs: Long) -> String
 
-fun sourceHttpFetcher(maxBodyBytes: Long? = null): LxHttpFetcher = { url, method, headers, body ->
+fun sourceHttpFetcher(maxBodyBytes: Long? = null): LxHttpFetcher = { url, method, headers, body, timeoutMs ->
+    val effectiveMs = if (timeoutMs > 0) timeoutMs.coerceAtMost(10000L) else 15000L
+    val httpClient = SourceHttpClient.client.newBuilder()
+        .connectTimeout(effectiveMs, TimeUnit.MILLISECONDS)
+        .readTimeout(effectiveMs, TimeUnit.MILLISECONDS)
+        .writeTimeout(effectiveMs, TimeUnit.MILLISECONDS)
+        .build()
     if (method.equals("POST", ignoreCase = true)) {
-        SourceHttpClient.post(url, body, headers, maxBodyBytes = maxBodyBytes)
+        SourceHttpClient.post(url, body, headers, httpClient = httpClient, maxBodyBytes = maxBodyBytes)
     } else {
-        SourceHttpClient.get(url, headers, maxBodyBytes = maxBodyBytes)
+        SourceHttpClient.get(url, headers, httpClient = httpClient, maxBodyBytes = maxBodyBytes)
     }
 }
 
@@ -35,7 +45,7 @@ class LxScriptHost(
     private val ioScope: CoroutineScope,
     private val fetcher: LxHttpFetcher,
     private val onInited: (List<String>) -> Unit,
-    private val onResolved: (callId: Int, url: String?) -> Unit
+    private val onResolved: (callId: Int, url: String?, backend: String) -> Unit
 ) : ScriptHost {
 
     // 沙盒创建后由运行时回填；回填前不会收到网络请求
@@ -57,19 +67,24 @@ class LxScriptHost(
         }
     }
 
-    override fun onSyncCall(method: String, payload: String): String = if (method == "md5") md5(payload) else ""
+    override fun onSyncCall(method: String, payload: String): String = when (method) {
+        "md5" -> md5(payload)
+        "aesEncrypt" -> aesEncrypt(payload)
+        else -> ""
+    }
 
     private fun handleHttp(data: JsonObject) {
         val id = (data["id"] as? JsonPrimitive)?.intOrNull ?: return
         val url = data.string("url") ?: return
         val method = data.string("method") ?: "GET"
         val body = data.string("body").orEmpty()
+        val timeoutMs = (data["timeout"] as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L
         val headers = runCatching {
             data["headers"]?.jsonObject?.mapValues { (_, value) -> value.jsonPrimitive.content }
         }.getOrNull().orEmpty()
         ioScope.launch {
             val reply = try {
-                val responseBody = fetcher(url, method, headers, body)
+                val responseBody = fetcher(url, method, headers, body, timeoutMs)
                 arrayOf(JsonPrimitive(id), JsonNull, JsonPrimitive(OK_RESPONSE), JsonPrimitive(responseBody))
             } catch (e: CancellationException) {
                 throw e
@@ -97,7 +112,8 @@ class LxScriptHost(
         val callId = (data["callId"] as? JsonPrimitive)?.intOrNull ?: return
         val error = data.string("error")
         if (!error.isNullOrBlank()) AppLogger.w(TAG, "插件沙盒[$pluginId] 解析直链失败: $error")
-        onResolved(callId, data.string("url")?.takeIf { it.isNotBlank() })
+        val backend = data.string("backend").orEmpty()
+        onResolved(callId, data.string("url")?.takeIf { it.isNotBlank() }, backend)
     }
 
     private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
@@ -110,6 +126,24 @@ class LxScriptHost(
         } catch (e: Exception) {
             ""
         }
+
+        fun aesEncrypt(payload: String): String = runCatching {
+            val data = Json.parseToJsonElement(payload) as? JsonObject ?: return@runCatching ""
+            val input = (data["data"] as? JsonPrimitive)?.content.orEmpty()
+            val mode = (data["mode"] as? JsonPrimitive)?.content.orEmpty().lowercase()
+            val key = (data["key"] as? JsonPrimitive)?.content.orEmpty().toByteArray()
+            val iv = (data["iv"] as? JsonPrimitive)?.content.orEmpty()
+            val cipher = if (mode.contains("cbc") && iv.isNotBlank()) {
+                Cipher.getInstance("AES/CBC/PKCS5Padding").apply {
+                    init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(iv.toByteArray()))
+                }
+            } else {
+                Cipher.getInstance("AES/ECB/PKCS5Padding").apply {
+                    init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"))
+                }
+            }
+            cipher.doFinal(input.toByteArray()).joinToString("") { "%02x".format(it) }
+        }.getOrDefault("")
     }
 }
 

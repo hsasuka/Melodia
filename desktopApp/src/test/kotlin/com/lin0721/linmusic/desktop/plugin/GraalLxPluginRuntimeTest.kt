@@ -12,7 +12,7 @@ import org.junit.Test
 class GraalLxPluginRuntimeTest {
 
     private val requestedUrls = mutableListOf<String>()
-    private val runtime = GraalLxPluginRuntime(fetcher = { url, _, _, _ ->
+    private val runtime = GraalLxPluginRuntime(fetcher = { url, _, _, _, _ ->
         requestedUrls += url
         "{\"url\":\"http://cdn.example/real.mp3\"}"
     })
@@ -68,7 +68,7 @@ class GraalLxPluginRuntimeTest {
     fun `同步返回直链并带上歌曲信息`() = runBlocking {
         val raw = script("return 'http://x/' + source + '/' + info.musicInfo.name + '/' + info.type")
         assertTrue(runtime.activatePlugin(item(raw)))
-        assertEquals("http://x/kw/晴天/flac", resolve())
+        assertEquals("http://x/kw/晴天/flac", resolve()?.url)
         assertEquals(setOf("kw", "wy"), runtime.getSupportedSources("p1").toSet())
     }
 
@@ -84,7 +84,7 @@ class GraalLxPluginRuntimeTest {
             """.trimIndent()
         )
         assertTrue(runtime.activatePlugin(item(raw)))
-        assertEquals("http://cdn.example/real.mp3", resolve())
+        assertEquals("http://cdn.example/real.mp3", resolve()?.url)
         assertEquals(listOf("http://api.example/song"), requestedUrls)
     }
 
@@ -92,7 +92,7 @@ class GraalLxPluginRuntimeTest {
     fun `脚本可以使用 setTimeout`() = runBlocking {
         val raw = script("return new Promise(r => setTimeout(() => r('http://late/ok'), 50))")
         assertTrue(runtime.activatePlugin(item(raw)))
-        assertEquals("http://late/ok", resolve())
+        assertEquals("http://late/ok", resolve()?.url)
     }
 
     @Test
@@ -106,14 +106,14 @@ class GraalLxPluginRuntimeTest {
     fun `沙盒内无法访问宿主文件与类`() = runBlocking {
         val raw = script("return typeof Java === 'undefined' && typeof require === 'undefined' ? 'http://safe/ok' : 'leak'")
         assertTrue(runtime.activatePlugin(item(raw)))
-        assertEquals("http://safe/ok", resolve())
+        assertEquals("http://safe/ok", resolve()?.url)
     }
 
     @Test
     fun `同步插件列表会卸载未启用的插件`() = runBlocking {
         val raw = script("return 'http://x/ok'")
         runtime.syncActivePlugins(listOf(item(raw)))
-        assertEquals("http://x/ok", resolve())
+        assertEquals("http://x/ok", resolve()?.url)
 
         runtime.syncActivePlugins(listOf(item(raw).copy(isEnabled = false)))
         assertNull(resolve())

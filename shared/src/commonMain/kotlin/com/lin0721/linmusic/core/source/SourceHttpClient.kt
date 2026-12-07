@@ -104,6 +104,7 @@ object SourceHttpClient {
         url: String,
         body: String,
         headers: Map<String, String> = emptyMap(),
+        httpClient: OkHttpClient = client,
         maxBodyBytes: Long? = null
     ): String =
         withContext(Dispatchers.IO) {
@@ -111,7 +112,7 @@ object SourceHttpClient {
             val requestBody = body.toRequestBody(mediaType)
             val builder = Request.Builder().url(url).post(requestBody)
             headers.forEach { (k, v) -> builder.addHeader(k, v) }
-            client.newCall(builder.build()).execute().use { response ->
+            httpClient.newCall(builder.build()).execute().use { response ->
                 if (!response.isSuccessful) {
                     throw SourceException("HTTP ${response.code}: $url")
                 }

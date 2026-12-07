@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.first
 
 private const val TAG = "LxAudioSourceProvider"
 
+
 // LX 自定义插件音源 Provider 适配器（支持多插件按优先级轮询）
 // 各平台的歌曲标识互不通用：只有与 origin 同平台的插件源能直接用 songId，其他平台要先搜索匹配出自己的标识
 class LxAudioSourceProvider(
@@ -48,7 +49,7 @@ class LxAudioSourceProvider(
                 } ?: continue
 
                 try {
-                    val url = runtime.resolveMusicUrl(
+                    val resolved = runtime.resolveMusicUrl(
                         pluginId = plugin.id,
                         source = source,
                         songId = sourceSongId,
@@ -58,14 +59,17 @@ class LxAudioSourceProvider(
                         durationMs = durationMs,
                         quality = quality
                     )
+                    val url = resolved?.url
                     if (!url.isNullOrBlank() && isTrialPlayUrl(url)) {
                         AppLogger.w(TAG, "插件 [${plugin.name}] 通过 [$source] 返回的是试听链接，继续尝试下一个: $songName")
                     } else if (!url.isNullOrBlank()) {
-                        AppLogger.i(TAG, "插件 [${plugin.name}] 成功通过 [$source] 解析直链: $songName")
+                        AppLogger.i(TAG, "插件 [${plugin.name}] 成功通过 [$source] 解析直链，后端=${resolved?.backend.orEmpty().ifBlank { "-" }}: $songName")
                         return SourceResult(
                             url = url,
                             platform = platform,
-                            quality = quality
+                            quality = quality,
+                            sourceName = "${shortSourceName(plugin.name)}[$source]",
+                            sourceLabel = lxCommunitySourceLabel(plugin.name, resolved?.backend.orEmpty())
                         )
                     }
                 } catch (e: Exception) {

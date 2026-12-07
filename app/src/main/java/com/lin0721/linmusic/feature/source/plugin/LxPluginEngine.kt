@@ -8,6 +8,7 @@ import com.lin0721.linmusic.core.plugin.ScriptSandboxFactory
 import com.lin0721.linmusic.core.source.LxPluginInfo
 import com.lin0721.linmusic.core.source.LxPluginItem
 import com.lin0721.linmusic.core.source.LxPluginRuntime
+import com.lin0721.linmusic.core.source.LxResolvedUrl
 import com.lin0721.linmusic.core.source.LxScriptHost
 import com.lin0721.linmusic.core.source.LxScriptSupport
 import com.lin0721.linmusic.core.source.LxShim
@@ -51,7 +52,7 @@ class LxPluginEngine(private val factory: ScriptSandboxFactory) : LxPluginRuntim
         val pluginId: String,
         val script: ScriptSandbox,
         var supportedSources: List<String> = emptyList(),
-        val pendingResolves: ConcurrentHashMap<Int, CompletableDeferred<String?>> = ConcurrentHashMap()
+        val pendingResolves: ConcurrentHashMap<Int, CompletableDeferred<LxResolvedUrl?>> = ConcurrentHashMap()
     ) {
         // 写入脚本元信息并执行脚本，脚本同步抛错时返回失败
         suspend fun runScript(name: String, description: String, version: String, author: String, raw: String): Result<Unit> {
@@ -263,7 +264,7 @@ class LxPluginEngine(private val factory: ScriptSandboxFactory) : LxPluginRuntim
         albumName: String,
         durationMs: Long,
         quality: String
-    ): String? = withContext(Dispatchers.IO) {
+    ): LxResolvedUrl? = withContext(Dispatchers.IO) {
         if (!activeSandboxes.containsKey(pluginId)) {
             if (isCoolingDown(pluginId)) return@withContext null
             val job = activatingJobs[pluginId] ?: registeredPlugins[pluginId]?.let { ensureActivating(it) }
@@ -272,7 +273,7 @@ class LxPluginEngine(private val factory: ScriptSandboxFactory) : LxPluginRuntim
         val sandbox = activeSandboxes[pluginId] ?: return@withContext null
         scheduleIdleCleanup()
         val callId = nextCallId.incrementAndGet()
-        val deferred = CompletableDeferred<String?>()
+        val deferred = CompletableDeferred<LxResolvedUrl?>()
         sandbox.pendingResolves[callId] = deferred
 
         val lxQuality = LxScriptSupport.mapQualityToLx(quality)
@@ -321,13 +322,13 @@ class LxPluginEngine(private val factory: ScriptSandboxFactory) : LxPluginRuntim
         pluginId: String,
         onInited: (List<String>) -> Unit
     ): PluginSandbox {
-        val pendingResolves = ConcurrentHashMap<Int, CompletableDeferred<String?>>()
+        val pendingResolves = ConcurrentHashMap<Int, CompletableDeferred<LxResolvedUrl?>>()
         val host = LxScriptHost(
             pluginId = pluginId,
             ioScope = ioScope,
             fetcher = fetcher,
             onInited = onInited,
-            onResolved = { callId, url -> pendingResolves[callId]?.complete(url) }
+            onResolved = { callId, url, backend -> pendingResolves[callId]?.complete(url?.let { LxResolvedUrl(it, backend) }) }
         )
         val script = factory.create(sandboxName(pluginId), host, LxShim.script("mobile"))
         host.sandbox = script

@@ -43,7 +43,7 @@ class LxPluginManagerTest {
             albumName: String,
             durationMs: Long,
             quality: String
-        ): String? = null
+        ): LxResolvedUrl? = null
 
         override fun reset() {
             resetCount++

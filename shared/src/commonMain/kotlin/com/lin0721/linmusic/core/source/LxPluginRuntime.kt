@@ -31,8 +31,11 @@ interface LxPluginRuntime {
         albumName: String,
         durationMs: Long,
         quality: String
-    ): String?
+    ): LxResolvedUrl?
+
 
     // 销毁全部沙盒
     fun reset()
 }
+
+data class LxResolvedUrl(val url: String, val backend: String = "")

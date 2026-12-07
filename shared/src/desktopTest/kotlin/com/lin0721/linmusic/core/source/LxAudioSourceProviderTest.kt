@@ -33,9 +33,9 @@ class LxAudioSourceProviderTest {
             albumName: String,
             durationMs: Long,
             quality: String
-        ): String? {
+        ): LxResolvedUrl? {
             calls += source to songId
-            return urls[source to songId]
+            return urls[source to songId]?.let(::LxResolvedUrl)
         }
 
         override fun reset() = Unit

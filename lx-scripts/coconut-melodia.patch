@@ -1,0 +1,40 @@
+--- a/coconut-lichun.js
++++ b/coconut-lichun.js
+@@ -273,12 +273,12 @@
+   }
+   urlCache.delete(key)
+   urlCache.set(key, entry) // 刷新 LRU 顺序
+-  return entry.url
++  return entry
+ }
+ 
+-const setCachedUrl = (key, url) => {
++const setCachedUrl = (key, url, backend = '') => {
+   if (urlCache.has(key)) urlCache.delete(key)
+-  urlCache.set(key, { url, timestamp: Date.now() })
++  urlCache.set(key, { url, backend, timestamp: Date.now() })
+   if (urlCache.size > CACHE_MAX_SIZE) {
+     const firstKey = urlCache.keys().next().value
+     urlCache.delete(firstKey)
+@@ -1013,8 +1013,9 @@
+     const cacheKey = buildCacheKey(source, songId, targetQuality)
+     const cached = getCachedUrl(cacheKey)
+     if (cached) {
++      window.__melodiaLastBackend = cached.backend || ''
+       Logger.info(source, '缓存命中 ' + songId + ' ' + targetQuality + '（总耗时 ' + (Date.now() - t0) + 'ms）')
+-      return cached
++      return cached.url
+     }
+ 
+     for (const backend of tryList) {
+@@ -1030,8 +1031,9 @@
+         const ms = Date.now() - at
+         if (isPlayableUrl(url, source)) {
+           const clean = normalizeUrl(url)
+-          setCachedUrl(cacheKey, clean)
++          setCachedUrl(cacheKey, clean, backend.name)
+           clearBackendCooldown(source, backend.name)
++          window.__melodiaLastBackend = backend.name
+           Logger.info(source, backend.name + ' 成功 ' + targetQuality + ' ' + ms + 'ms -> ' + clean.slice(0, 80))
+           Logger.info(source, '取链完成 总耗时 ' + (Date.now() - t0) + 'ms（后端 ' + backend.name + '，音质 ' + targetQuality + '）')
+           return clean

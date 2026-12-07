@@ -30,7 +30,7 @@ object LxShim {
                     var options = opts || {};
                     var method = options.method || 'GET';
                     var body = typeof options.body === 'string' ? options.body : (options.body ? JSON.stringify(options.body) : '');
-                    MelodiaHostBridge.post('http', JSON.stringify({ id: id, url: url, method: method, headers: options.headers || {}, body: body }));
+                    MelodiaHostBridge.post('http', JSON.stringify({ id: id, url: url, method: method, headers: options.headers || {}, body: body, timeout: Number(options.timeout || 0) }));
                     return function() { delete pendingCallbacks[id]; };
                 },
                 on: function(event, handler) {
@@ -45,7 +45,12 @@ object LxShim {
                 },
                 utils: {
                     crypto: {
-                        md5: function(str) { return MelodiaHostBridge.invokeSync('md5', String(str)); }
+                        md5: function(str) { return MelodiaHostBridge.invokeSync('md5', String(str)); },
+                        aesEncrypt: function(data, mode, key, iv) {
+                            return MelodiaHostBridge.invokeSync('aesEncrypt', JSON.stringify({
+                                data: String(data), mode: String(mode), key: String(key), iv: String(iv || '')
+                            }));
+                        }
                     },
                     buffer: {
                         from: function(data) { return data; },
@@ -78,6 +83,7 @@ object LxShim {
                     return;
                 }
                 var musicInfo = (typeof musicInfoJson === 'object') ? musicInfoJson : JSON.parse(musicInfoJson);
+                window.__melodiaLastBackend = '';
                 Promise.resolve().then(function() {
                     return requestHandler({
                         source: source,
@@ -89,9 +95,10 @@ object LxShim {
                     });
                 }).then(function(result) {
                     var url = typeof result === 'string' ? result : (result && result.url ? result.url : null);
-                    MelodiaHostBridge.post('resolved', JSON.stringify({ callId: callId, url: url, error: null }));
+                    var backend = window.__melodiaLastBackend || (result && result.backend) || '';
+                    MelodiaHostBridge.post('resolved', JSON.stringify({ callId: callId, url: url, error: null, backend: backend }));
                 }).catch(function(err) {
-                    MelodiaHostBridge.post('resolved', JSON.stringify({ callId: callId, url: null, error: err ? String(err.message || err) : 'Error' }));
+                    MelodiaHostBridge.post('resolved', JSON.stringify({ callId: callId, url: null, error: err ? String(err.message || err) : 'Error', backend: '' }));
                 });
             };
         })();

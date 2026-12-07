@@ -9,6 +9,7 @@ import com.lin0721.linmusic.core.source.ExternalTrack
 import com.lin0721.linmusic.core.source.MusicPlatform
 import com.lin0721.linmusic.core.source.SourceResult
 import com.lin0721.linmusic.core.source.isTrialPlayUrl
+import com.lin0721.linmusic.core.source.shortSourceName
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
@@ -72,7 +73,7 @@ class PluginAudioSourceProvider(private val registry: ExtensionRegistry) : Audio
                     isTrialPlayUrl(url) -> AppLogger.w(TAG, "插件 [${source.pluginName}] 返回试听链接，继续尝试: $songName")
                     else -> {
                         AppLogger.i(TAG, "插件 [${source.pluginName}] 音源 ${source.localId} 解析成功: $songName")
-                        return@withTimeoutOrNull SourceResult(url = url, platform = platform, quality = quality, pluginId = source.pluginId, sourceName = source.pluginName)
+                        return@withTimeoutOrNull SourceResult(url = url, platform = platform, quality = quality, pluginId = source.pluginId, sourceName = "插件 ${shortSourceName(source.pluginName)} · ${source.localId}")
                     }
                 }
             }
