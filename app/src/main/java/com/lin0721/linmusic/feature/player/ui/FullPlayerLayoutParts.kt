@@ -2,6 +2,7 @@ package com.lin0721.linmusic.feature.player.ui
 
 import android.media.AudioDeviceInfo
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -10,9 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -51,9 +54,13 @@ import com.lin0721.linmusic.core.plugin.PlayerLayoutView
 import com.lin0721.linmusic.core.plugin.layoutShape
 import com.lin0721.linmusic.core.plugin.resolve
 import com.lin0721.linmusic.core.ui.components.CoverPreviewBounds
+import com.lin0721.linmusic.core.ui.components.MelodiaIconButton
+import com.lin0721.linmusic.core.ui.icons.MelodiaIcons
+import com.lin0721.linmusic.core.ui.icons.Subtitles
 import com.lin0721.linmusic.core.ui.components.SwipeQueueTarget
 import com.lin0721.linmusic.core.ui.components.SwipeToSkipCover
 import com.lin0721.linmusic.core.ui.theme.ImmersiveTheme
+import com.lin0721.linmusic.core.ui.theme.MelodiaColors
 import com.lin0721.linmusic.core.ui.theme.MelodiaSpacing
 import com.lin0721.linmusic.core.ui.theme.PlayerBackdropPalette
 import com.lin0721.linmusic.feature.podcast.ui.PodcastPlayerState
@@ -102,6 +109,7 @@ class FullPlayerLayoutParts(
     val onShareClick: () -> Unit,
     val onMoreClick: () -> Unit,
     val onOpenFullScreenLyrics: () -> Unit,
+    val onOpenTemperaLyrics: () -> Unit,
     val onClose: () -> Unit,
     val onToggleSidebarFullscreen: (() -> Unit)?,
     val isSidebarFullscreen: Boolean,
@@ -262,17 +270,30 @@ class FullPlayerLayoutParts(
                 SongArtistText(artist, onArtistClick, Modifier, (15 * scale).sp)
             }
             LayoutNodeType.LIKE_BUTTON -> SongLikeButton(songState.isLiked, onToggleLike, podcast, onToggleSubscribe, modifier)
-            LayoutNodeType.MINI_LYRIC -> Box(modifier) {
-                MiniLyricLine(
-                    lyrics = songState.miniLyricLines,
-                    currentLyricIndex = currentLyricIndex,
-                    isPlaying = isPlaying,
-                    isLoading = songState.isMiniLyricLoading,
-                    onClick = if (node.onTap == null) onMiniLyricClick else null,
-                    horizontalPadding = 0.dp,
-                    textAlign = node.textAlign,
-                    marquee = node.marquee
-                )
+            LayoutNodeType.MINI_LYRIC -> Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    MiniLyricLine(
+                        lyrics = songState.miniLyricLines,
+                        currentLyricIndex = currentLyricIndex,
+                        isPlaying = isPlaying,
+                        isLoading = songState.isMiniLyricLoading,
+                        onClick = if (node.onTap == null) onMiniLyricClick else null,
+                        horizontalPadding = 0.dp,
+                        textAlign = node.textAlign,
+                        marquee = node.marquee
+                    )
+                }
+                MelodiaIconButton(
+                    onClick = onOpenTemperaLyrics,
+                    modifier = Modifier.offset(x = 10.dp)
+                ) {
+                    Icon(
+                        MelodiaIcons.Subtitles,
+                        contentDescription = "动态排版歌词",
+                        tint = MelodiaColors.TextPrimary,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
             }
             LayoutNodeType.PROGRESS -> Box(modifier) {
                 ProgressSection(

@@ -37,7 +37,9 @@ import com.lin0721.linmusic.core.ui.skin.isCoverBackdrop
 import com.lin0721.linmusic.core.ui.theme.ImmersiveTheme
 import com.lin0721.linmusic.core.ui.theme.KeepScreenOnWhile
 import com.lin0721.linmusic.core.ui.theme.LightStatusBarIconsWhile
+import com.lin0721.linmusic.core.ui.theme.setTemperaImmersive
 import com.lin0721.linmusic.core.ui.theme.LocalUiMotion
+import androidx.compose.ui.platform.LocalView
 import com.lin0721.linmusic.core.ui.theme.MelodiaColors
 import com.lin0721.linmusic.core.ui.theme.MelodiaSpacing
 import com.lin0721.linmusic.core.ui.theme.ScreenSlideDurationMs
@@ -300,6 +302,7 @@ private fun FullPlayerScreenContent(
     val coverPreview = LocalCoverPreview.current
     val haptic = LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
+    val statusBarView = LocalView.current
     val viewModel: PlayerViewModel = koinViewModel()
     val settingsPreferences: SettingsPreferences = koinInject()
     // 输出设备切换为 Android 专属能力，不在跨平台接口里
@@ -349,7 +352,12 @@ private fun FullPlayerScreenContent(
     var showQueueSheet by remember { mutableStateOf(false) }
     var showPersonalFmModeSheet by remember { mutableStateOf(false) }
     var isLyricsFullScreen by remember { mutableStateOf(false) }
+    var isTemperaLyricsOpen by remember { mutableStateOf(false) }
     // 手机全屏歌词盖住状态栏且是有色底，浅色主题下状态栏图标切为浅色
+    val openTempera: () -> Unit = {
+        setTemperaImmersive(statusBarView, true)
+        isTemperaLyricsOpen = true
+    }
     LightStatusBarIconsWhile(
         isPlayerOpen && isLyricsFullScreen && onToggleSidebarFullscreen == null &&
             LocalPlayerLayouts.current[PlayerLayoutArea.ANDROID_LYRICS]?.hasCustomBackdrop != true
@@ -621,7 +629,7 @@ private fun FullPlayerScreenContent(
         shouldKeepScreenOn(
             keepScreenOnEnabled = fullScreenLyricKeepScreenOn,
             isPlayerVisible = isPlayerVisible && !showCommentsSheet && !showCommentFloor && !showShareCard,
-            isLyricsScreenVisible = isLyricsFullScreen || isWideLyricsVisible,
+            isLyricsScreenVisible = isLyricsFullScreen || isWideLyricsVisible || isTemperaLyricsOpen,
             isPlaying = isPlaying
         )
     )
@@ -953,6 +961,7 @@ private fun FullPlayerScreenContent(
             onShareClick = { shareCurrentSong() },
             onMoreClick = { showMoreOptionsSheet = true },
             onOpenFullScreenLyrics = { isLyricsFullScreen = true },
+            onOpenTemperaLyrics = openTempera,
             onClose = onClose,
             onToggleSidebarFullscreen = onToggleSidebarFullscreen,
             isSidebarFullscreen = isSidebarFullscreen,
@@ -1215,6 +1224,7 @@ private fun FullPlayerScreenContent(
                         onSleepTimerClick = { showTimerSheet = true },
                         onCommentsClick = { showCommentsSheet = true },
                         onLyricsClick = { isLyricsFullScreen = true },
+                        onTemperaLyricsClick = openTempera,
                         onDislikeNotSupported = onDislikeNotSupported,
                         dynamicCoverProgressProvider = { dynamicCoverProgress.value },
                         dynamicCoverSlotHeightPxProvider = dynamicCoverSlotHeightPxProvider,
@@ -1525,6 +1535,32 @@ private fun FullPlayerScreenContent(
             },
             trackId = currentTrack.mediaId,
             modifier = Modifier.backDismissPreview(lyricsBackDismissState, TransformOrigin(0.5f, 1f))
+        )
+
+        TemperaLyricsOverlay(
+            visible = isTemperaLyricsOpen,
+            lyrics = songDetailState.lyrics,
+            title = displayedTitle,
+            artist = displayedArtist,
+            coverColor = colorPalette.base,
+            coverPalette = colorPalette.palette,
+            positionProvider = lyricPositionProvider,
+            durationMs = duration,
+            playing = isPlaying,
+            dark = MelodiaColors.IsDark,
+            onPrevious = viewModel.playerManager::playPrevious,
+            onNext = viewModel.playerManager::playNext,
+            keepScreenOn = fullScreenLyricKeepScreenOn,
+            onTogglePlay = onTogglePlay,
+            onToggleKeepScreenOn = {
+                coroutineScope.launch {
+                    settingsPreferences.saveFullScreenLyricKeepScreenOn(!fullScreenLyricKeepScreenOn)
+                }
+            },
+            onClose = {
+                setTemperaImmersive(statusBarView, false)
+                isTemperaLyricsOpen = false
+            }
         )
 
         if (showShareCard) {

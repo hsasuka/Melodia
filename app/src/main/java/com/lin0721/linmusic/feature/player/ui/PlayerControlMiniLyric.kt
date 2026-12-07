@@ -77,12 +77,13 @@ fun MiniLyricLine(
     horizontalPadding: Dp = MelodiaSpacing.lg,
     textAlign: LayoutAlign? = null,
     // 放不下时横向滚动，否则截断加省略号
-    marquee: Boolean = false
+    marquee: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     val content = resolveMiniLyricContent(lyrics, currentLyricIndex, isLoading, S.player.lyrics)
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
