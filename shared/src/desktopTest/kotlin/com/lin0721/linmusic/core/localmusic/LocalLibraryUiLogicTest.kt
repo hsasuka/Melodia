@@ -7,13 +7,9 @@ import com.lin0721.linmusic.core.localmusic.domain.buildLocalLibraryIndex
 import com.lin0721.linmusic.core.localmusic.ui.LocalFolderTree
 import com.lin0721.linmusic.core.localmusic.ui.LocalTrackSortOrder
 import com.lin0721.linmusic.core.localmusic.ui.filterDownloadTracks
-import com.lin0721.linmusic.core.localmusic.ui.resolveResumePlayback
 import com.lin0721.linmusic.core.localmusic.ui.sortLocalTracks
-import com.lin0721.linmusic.core.player.QueueItem
-import com.lin0721.linmusic.core.player.QueueState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -78,26 +74,6 @@ class LocalLibraryUiLogicTest {
         assertEquals("", LocalFolderTree.parentPathOf(root, "/storage/Music"))
     }
 
-    @Test
-    fun resolveResumePlaybackHandlesEmptyAndValidQueue() {
-        assertNull(resolveResumePlayback(QueueState(emptyList(), 0, "", null)))
-
-        val queue = QueueState(
-            queue = listOf(
-                QueueItem(songId = 1L, title = "第一首", artist = "歌手A", coverUrl = ""),
-                QueueItem(songId = 2L, title = "第二首", artist = "歌手B", coverUrl = "")
-            ),
-            currentIndex = 1,
-            playContext = "本地音乐",
-            playSource = null
-        )
-        val info = resolveResumePlayback(queue)!!
-        assertNotNull(info)
-        assertEquals("第二首", info.trackTitle)
-        assertEquals("歌手B", info.artist)
-        assertEquals(2, info.itemCount)
-        assertEquals(1, info.currentIndex)
-    }
 
     @Test
     fun localSearchGroupsSongsAlbumsAndArtists() {

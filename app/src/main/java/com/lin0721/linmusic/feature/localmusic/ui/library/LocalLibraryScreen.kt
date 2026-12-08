@@ -52,7 +52,6 @@ import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.localmusic.data.LocalSearch
 import com.lin0721.linmusic.core.localmusic.domain.buildLocalLibraryIndex as buildSharedLocalLibraryIndex
 import com.lin0721.linmusic.core.localmusic.ui.LocalLibraryTab
-import com.lin0721.linmusic.core.localmusic.ui.ResumePlaybackInfo
 import com.lin0721.linmusic.feature.localmusic.domain.toShared
 import com.lin0721.linmusic.core.ui.components.EmptyState
 import com.lin0721.linmusic.core.ui.components.MelodiaIconButton
@@ -93,7 +92,6 @@ fun LocalLibraryScreen(
 ) {
     val library by viewModel.library.collectAsStateWithLifecycle()
     val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
-    val resumePlayback by viewModel.resumePlayback.collectAsStateWithLifecycle()
     val playingMediaId by viewModel.playingMediaId.collectAsStateWithLifecycle()
     val isPlaying by viewModel.isPlaying.collectAsStateWithLifecycle()
 
@@ -121,8 +119,6 @@ fun LocalLibraryScreen(
                     onSelectTab = viewModel::selectTab,
                     searchQuery = searchQuery,
                     onSearchQueryChange = { searchQuery = it },
-                    resumePlayback = resumePlayback,
-                    onResumePlayback = viewModel::resumeLastPlayback,
                     playingMediaId = playingMediaId,
                     isPlaying = isPlaying,
                     onSortChange = viewModel::setSortOrder,
@@ -248,8 +244,6 @@ private fun LocalLibraryContent(
     onSelectTab: (LocalLibraryTab) -> Unit,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
-    resumePlayback: ResumePlaybackInfo?,
-    onResumePlayback: () -> Unit,
     playingMediaId: String?,
     isPlaying: Boolean,
     onSortChange: (LocalMusicSortOrder) -> Unit,
@@ -316,14 +310,6 @@ private fun LocalLibraryContent(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = bottomInset + 88.dp)
                 ) {
-                    if (resumePlayback != null) {
-                        item(key = "resume_playback") {
-                            ResumePlaybackRow(
-                                info = resumePlayback,
-                                onClick = onResumePlayback
-                            )
-                        }
-                    }
 
                     when (selectedTab) {
                         LocalLibraryTab.SONGS -> {
@@ -446,48 +432,6 @@ private fun LibrarySearchBar(
     }
 }
 
-@Composable
-private fun ResumePlaybackRow(
-    info: ResumePlaybackInfo,
-    onClick: () -> Unit
-) {
-    val strings = S.localMusic
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = ScreenHorizontalPadding, vertical = 6.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MelodiaColors.Surface)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = MelodiaIcons.Play,
-            contentDescription = null,
-            tint = MelodiaColors.Accent,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = strings.resumePlaybackTitle(info.trackTitle),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = MelodiaColors.TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = strings.resumePlaybackSubtitle(strings.displayArtist(info.artist), info.itemCount),
-                style = MaterialTheme.typography.bodySmall,
-                color = MelodiaColors.TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
 
 @Composable
 internal fun CountAndSortBar(

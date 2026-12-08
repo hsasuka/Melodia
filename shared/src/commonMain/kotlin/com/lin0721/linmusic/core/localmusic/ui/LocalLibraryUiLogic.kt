@@ -4,7 +4,6 @@ import com.lin0721.linmusic.core.i18n.AppI18n
 import com.lin0721.linmusic.core.localmusic.domain.LocalTrack
 import com.lin0721.linmusic.core.localmusic.domain.LocalTrackSource
 import com.lin0721.linmusic.core.localmusic.domain.folderPathOf
-import com.lin0721.linmusic.core.player.QueueState
 
 enum class LocalLibraryTab(val label: String) {
     SONGS("歌曲"),
@@ -32,24 +31,6 @@ fun sortLocalTracks(tracks: List<LocalTrack>, order: LocalTrackSortOrder): List<
 fun filterDownloadTracks(tracks: List<LocalTrack>): List<LocalTrack> =
     tracks.filter { it.source == LocalTrackSource.DOWNLOAD || it.source == LocalTrackSource.MELODIA_DOWNLOAD }
 
-data class ResumePlaybackInfo(
-    val trackTitle: String,
-    val artist: String,
-    val itemCount: Int,
-    val currentIndex: Int
-)
-
-fun resolveResumePlayback(queueState: QueueState): ResumePlaybackInfo? {
-    if (queueState.queue.isEmpty()) return null
-    val safeIndex = queueState.currentIndex.coerceIn(0, queueState.queue.lastIndex)
-    val current = queueState.queue[safeIndex]
-    return ResumePlaybackInfo(
-        trackTitle = current.title.ifBlank { AppI18n.current.localMusic.unknownSong },
-        artist = current.artist,
-        itemCount = queueState.queue.size,
-        currentIndex = safeIndex
-    )
-}
 
 data class LocalFolderNode(
     val path: String,

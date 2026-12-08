@@ -11,12 +11,9 @@ import com.lin0721.linmusic.core.model.Track
 import com.lin0721.linmusic.core.network.ResourceProvider
 import com.lin0721.linmusic.core.network.toUserMessage
 import com.lin0721.linmusic.core.player.PlaybackController
-import com.lin0721.linmusic.core.player.PlaybackPreferences
 import com.lin0721.linmusic.core.player.QueueItem
 import com.lin0721.linmusic.core.localmusic.data.synthesizeLocalPlaylistTracks
 import com.lin0721.linmusic.core.localmusic.ui.LocalLibraryTab
-import com.lin0721.linmusic.core.localmusic.ui.ResumePlaybackInfo
-import com.lin0721.linmusic.core.localmusic.ui.resolveResumePlayback
 import com.lin0721.linmusic.feature.localmusic.domain.toShared
 import com.lin0721.linmusic.core.songlike.LoadLikedSongIdsUseCase
 import com.lin0721.linmusic.core.songlike.SongLikeRepository
@@ -119,7 +116,6 @@ class LocalMusicViewModel(
     private val songLikeRepository: SongLikeRepository,
     private val syncProfileAfterLoginUseCase: SyncProfileAfterLoginUseCase,
     private val resourceProvider: ResourceProvider,
-    private val playbackPreferences: PlaybackPreferences,
     private val settings: LocalMusicSettings,
     userPreferences: UserPreferences
 ) : ViewModel() {
@@ -201,14 +197,9 @@ class LocalMusicViewModel(
 
     private var migrationStarted = false
 
-    private val _resumePlayback = MutableStateFlow<ResumePlaybackInfo?>(null)
-    val resumePlayback: StateFlow<ResumePlaybackInfo?> = _resumePlayback.asStateFlow()
 
     init {
         loadLikedSongIds()
-        viewModelScope.launch {
-            _resumePlayback.value = resolveResumePlayback(playbackPreferences.queueState.first())
-        }
     }
 
     fun loadLikedSongIds() {
@@ -310,19 +301,6 @@ class LocalMusicViewModel(
         }
     }
 
-    private val playContext: String
-        get() = AppI18n.current.localMusic.playContextLocalMusic
-
-    fun resumeLastPlayback() {
-        viewModelScope.launch {
-            val state = playbackPreferences.queueState.first()
-            if (state.queue.isNotEmpty()) {
-                val safeIndex = state.currentIndex.coerceIn(0, state.queue.lastIndex)
-                val contextLabel = playContext
-                playerManager.playQueue(state.queue, safeIndex, state.playContext?.ifBlank { contextLabel } ?: contextLabel)
-            }
-        }
-    }
 
     fun setSortOrder(order: LocalMusicSortOrder) {
         val state = currentSuccess() ?: return
