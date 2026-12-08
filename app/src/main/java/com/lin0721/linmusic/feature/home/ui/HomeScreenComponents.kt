@@ -26,7 +26,7 @@ import com.lin0721.linmusic.core.ui.theme.MelodiaSpacing
 // 各区块共用的标题栏
 @Composable
 fun SectionHeader(title: String, showAction: Boolean = true) {
-    Row(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 36.dp, bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 36.dp, bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(text = title, color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         if (showAction) { Text(text = S.home.showAll, color = MelodiaColors.HintText, fontSize = 12.sp) }
     }

@@ -104,7 +104,7 @@ fun HomeSharedHeader(
                 .padding(top = MelodiaSpacing.sm, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.padding(start = 20.dp, end = 12.dp)) {
+            Box(modifier = Modifier.padding(start = 16.dp, end = 12.dp)) {
                 if (avatarModel != null) {
                     AsyncImage(
                         model = avatarModel,
@@ -158,7 +158,7 @@ fun HomeSharedHeader(
                     onSecondarySelected = onSecondarySelected,
                     showPodcastTab = capabilities.supportsPodcast,
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(end = 20.dp),
+                    contentPadding = PaddingValues(end = 16.dp),
                     // 搜索与胶囊同处一行滚动，二级胶囊展开时把它挤出屏幕而不是截断胶囊
                     trailing = if (showSearchButton) {
                         { HomeSearchButton(onSearchClick) }
@@ -169,7 +169,7 @@ fun HomeSharedHeader(
             }
 
             if (showSearchButton && (browsePlatform == MusicPlatform.KUGOU || browsePlatform == MusicPlatform.LOCAL)) {
-                Box(modifier = Modifier.padding(end = 20.dp)) {
+                Box(modifier = Modifier.padding(end = 16.dp)) {
                     HomeSearchButton(onSearchClick)
                 }
             }
@@ -240,7 +240,7 @@ fun FilterPills(
     onSecondarySelected: () -> Unit,
     showPodcastTab: Boolean = true,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
     trailing: (@Composable () -> Unit)? = null
 ) {
     val h = S.home

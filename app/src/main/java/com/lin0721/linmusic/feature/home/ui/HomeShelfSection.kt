@@ -73,7 +73,7 @@ private const val SHELF_COVER_DECODE_SIZE_PX = 400
 private val MinCardWidth = 96.dp
 
 internal val HomeCardGap = 12.dp
-internal val HomeEdgePadding = 20.dp
+internal val HomeEdgePadding = 16.dp
 
 // 区块之间的统一间距，由各区块自己在顶部留出
 internal val HomeSectionSpacing = MelodiaSpacing.lg

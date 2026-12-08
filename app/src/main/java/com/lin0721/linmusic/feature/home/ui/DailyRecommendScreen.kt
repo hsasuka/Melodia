@@ -1408,7 +1408,7 @@ private fun DailyRecommendHeaderMoreSheet(
                     text = h.dailyNoAvailableActions,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 14.sp,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
                 )
             }
         }
@@ -1743,7 +1743,7 @@ private fun SheetActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .pressable(MelodiaPress.Row, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
