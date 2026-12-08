@@ -71,6 +71,7 @@ fun LazyListScope.fullPlayerPlaybackSection(
     title: String,
     artist: String,
     playContext: String?,
+    sourceName: String? = null,
     podcast: PodcastPlayerState = PodcastPlayerState(),
     onToggleSubscribe: () -> Unit = {},
     playbackSpeed: Float = PodcastSpeedPolicy.DEFAULT_SPEED,
@@ -160,7 +161,7 @@ fun LazyListScope.fullPlayerPlaybackSection(
             FullPlayerCoverArt(
                 coverUrl = coverUrl,
                 playContext = playContext,
-                podcastRadioName = podcast.radioName,
+                sourceName = sourceName,
                 onClose = onClose,
                 onMoreClick = onMoreClick,
                 previousCoverUrl = previousCoverUrl,

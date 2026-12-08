@@ -59,6 +59,7 @@ fun FullPlayerCoverArt(
     coverUrl: String,
     playContext: String?,
     podcastRadioName: String = "",
+    sourceName: String? = null,
     onClose: () -> Unit,
     onMoreClick: () -> Unit = {},
     previousCoverUrl: String? = null,
@@ -94,6 +95,7 @@ fun FullPlayerCoverArt(
     ) {
         FullPlayerSourceBar(
             playContext = playContext,
+            sourceName = sourceName,
             podcastRadioName = podcastRadioName,
             onClose = onClose,
             onMoreClick = onMoreClick,
@@ -209,6 +211,7 @@ fun FullPlayerCoverArt(
 @Composable
 fun FullPlayerSourceBar(
     playContext: String?,
+    sourceName: String? = null,
     onClose: () -> Unit,
     onMoreClick: () -> Unit,
     onToggleSidebarFullscreen: (() -> Unit)?,
@@ -226,6 +229,7 @@ fun FullPlayerSourceBar(
         FullPlayerCollapseButtons(onClose, onToggleSidebarFullscreen, isSidebarFullscreen)
         FullPlayerSourceLabel(
             playContext = playContext,
+            sourceName = sourceName,
             podcastRadioName = podcastRadioName,
             onPlaylistClick = onPlaylistClick,
             modifier = Modifier.weight(1f)
@@ -303,6 +307,7 @@ fun FullPlayerCollapseButtons(
 @Composable
 fun FullPlayerSourceLabel(
     playContext: String?,
+    sourceName: String?,
     podcastRadioName: String,
     onPlaylistClick: (() -> Unit)?,
     modifier: Modifier = Modifier
@@ -314,8 +319,11 @@ fun FullPlayerSourceLabel(
         ListenTogetherTitleLabel(roomState, onClick = listenTogether::openRoom, modifier = modifier)
         return
     }
+    // 订阅语言变化，保证切换语言后来源文案即时刷新
+    S.player.core
+    val sourceLabel = playSourceText(playContext, podcastRadioName, sourceName)
     AnimatedContent(
-        targetState = playContext,
+        targetState = sourceLabel,
         transitionSpec = {
             (fadeIn(animationSpec = motion.tween(260)) +
                     slideInVertically(animationSpec = motion.tween(260)) { height -> height / 3 })
@@ -332,10 +340,7 @@ fun FullPlayerSourceLabel(
         label = "play_source_transition",
         contentAlignment = Alignment.Center,
         modifier = modifier
-    ) { context ->
-        // 订阅语言变化，保证切换语言后来源文案即时刷新
-        S.player.core
-        val (sourceText, detailText) = playSourceText(context, podcastRadioName)
+    ) { (sourceText, detailText) ->
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,

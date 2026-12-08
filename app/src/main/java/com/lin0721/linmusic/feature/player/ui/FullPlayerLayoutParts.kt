@@ -117,6 +117,7 @@ class FullPlayerLayoutParts(
     val onToggleSidebarFullscreen: (() -> Unit)?,
     val isSidebarFullscreen: Boolean,
     val playContext: String?,
+    val sourceName: String? = null,
     val podcastRadioName: String,
     val onPlaylistClick: (() -> Unit)?,
     val activeLyricIndices: Set<Int>,
@@ -144,7 +145,7 @@ class FullPlayerLayoutParts(
             title = title,
             artist = artist,
             album = songState.songDetail?.al?.name.orEmpty(),
-            source = playSourceText(playContext, podcastRadioName).second.orEmpty(),
+            source = playSourceText(playContext, podcastRadioName, sourceName).second.orEmpty(),
             quality = qualityLabel.orEmpty(),
             playing = playWhenReady,
             liked = if (podcast.isPodcast) podcast.subscribed else songState.isLiked,
@@ -393,6 +394,7 @@ class FullPlayerLayoutParts(
             LayoutNodeType.MORE_BUTTON -> FullPlayerMoreButton(onMoreClick, modifier)
             LayoutNodeType.SOURCE_LABEL -> FullPlayerSourceLabel(
                 playContext = playContext,
+                sourceName = sourceName,
                 podcastRadioName = podcastRadioName,
                 onPlaylistClick = onPlaylistClick,
                 modifier = modifier

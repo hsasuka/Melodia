@@ -109,7 +109,6 @@ import org.koin.compose.koinInject
 import com.lin0721.linmusic.feature.listentogether.ui.ListenTogetherCoverBadge
 import com.lin0721.linmusic.feature.player.ui.deviceLabel
 import com.lin0721.linmusic.feature.player.ui.rememberCurrentOutputDevice
-import kotlinx.coroutines.delay
 import com.lin0721.linmusic.core.ui.icons.MelodiaIcons
 import com.lin0721.linmusic.core.ui.icons.Computer
 import com.lin0721.linmusic.core.ui.icons.Devices
@@ -227,14 +226,6 @@ fun MiniPlayerCard(
         }
     }
 
-    // 图标显示做一层去抖：暂停状态维持不到 400ms 就又变回播放的话，不体现在图标上
-    var displayedIsPlaying by remember { mutableStateOf(isPlaying) }
-    LaunchedEffect(isPlaying) {
-        if (!isPlaying) {
-            delay(400)
-        }
-        displayedIsPlaying = isPlaying
-    }
 
     val pluginSpec = LocalPlayerLayouts.current[PlayerLayoutArea.ANDROID_MINI_PLAYER]
     val pluginFrame = pluginSpec?.frame ?: PlayerLayoutFrame.Default
@@ -329,7 +320,7 @@ fun MiniPlayerCard(
                     title = title,
                     artist = artist,
                     mediaId = displayedCurrentTrack.mediaId,
-                    isPlaying = displayedIsPlaying,
+                    isPlaying = isPlaying,
                     isLiked = isLiked,
                     isPodcast = likeMode == MiniPlayerLikeMode.Subscribe
                 )
@@ -357,7 +348,7 @@ fun MiniPlayerCard(
                     }
                 }
                 val environment = LayoutEnvironment(
-                    playing = displayedIsPlaying,
+                    playing = isPlaying,
                     songKey = displayedCurrentTrack.mediaId,
                     motionEnabled = motion.enabled,
                     onAction = onAction
@@ -392,7 +383,7 @@ fun MiniPlayerCard(
                                         }
                                         "playPause" -> MelodiaIconButton(onClick = onTogglePlay, style = MelodiaPress.Transport) {
                                             // 参照 SP：播放三角略高于圆圈，切歌最轻
-                            PlayPauseIcon(displayedIsPlaying, MelodiaColors.OnPlayer, size = 31.dp, contentDescription = S.nav.miniPlayPauseDesc)
+                            PlayPauseIcon(isPlaying, MelodiaColors.OnPlayer, size = 31.dp, contentDescription = S.nav.miniPlayPauseDesc)
                                         }
                                         "next" -> MelodiaIconButton(onClick = onNext) {
                                             Icon(MelodiaIcons.SkipNext, contentDescription = S.nav.miniNextDesc, tint = MelodiaColors.OnPlayer, modifier = Modifier.size(28.dp * scale))
@@ -406,7 +397,7 @@ fun MiniPlayerCard(
                                 MiniLyricLine(
                                     lyrics = pluginState.lyrics,
                                     currentLyricIndex = pluginState.lyricIndex,
-                                    isPlaying = displayedIsPlaying,
+                                    isPlaying = isPlaying,
                                     horizontalPadding = 0.dp,
                                     textAlign = node.textAlign,
                                     marquee = node.marquee
@@ -460,7 +451,7 @@ fun MiniPlayerCard(
                         MiniLikeButton(likeMode, isLiked, onLikeClick)
                         // 播放/暂停按钮
                         MelodiaIconButton(onClick = onTogglePlay, style = MelodiaPress.Transport) {
-                            PlayPauseIcon(displayedIsPlaying, MelodiaColors.OnPlayer, contentDescription = S.nav.miniPlayPauseDesc)
+                            PlayPauseIcon(isPlaying, MelodiaColors.OnPlayer, contentDescription = S.nav.miniPlayPauseDesc)
                         }
                         // 下一首按钮
                         MelodiaIconButton(onClick = onNext) {

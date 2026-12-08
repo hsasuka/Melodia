@@ -60,7 +60,6 @@ import com.lin0721.linmusic.core.ui.icons.Forward15
 import com.lin0721.linmusic.core.ui.icons.Infinity
 import com.lin0721.linmusic.core.ui.icons.Moon
 import com.lin0721.linmusic.core.ui.icons.Replay15
-import com.lin0721.linmusic.core.ui.icons.Sparkle
 import com.lin0721.linmusic.core.ui.icons.Subtitles
 import com.lin0721.linmusic.core.ui.icons.ThumbDown
 
@@ -120,7 +119,7 @@ fun PlaybackControls(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (leftKey != null && leftKey != PlayerButton.NONE.key) {
-            if (!isPersonalFm && leftKey == PlayerButton.PLAY_MODE.key && (isRoaming || isIntelligence)) {
+            if (!isPersonalFm && leftKey == PlayerButton.PLAY_MODE.key && isRoaming) {
                 MelodiaIconButton(
                     onClick = {
                         if (isRoaming) onDisableRoaming() else onDisableIntelligence()
@@ -128,7 +127,7 @@ fun PlaybackControls(
                     modifier = Modifier.offset(x = (-10).dp)
                 ) {
                     Icon(
-                        imageVector = if (isRoaming) MelodiaIcons.Infinity else MelodiaIcons.Sparkle,
+                        imageVector = MelodiaIcons.Infinity,
                         contentDescription = null,
                         tint = MelodiaColors.TextPrimary,
                         modifier = Modifier.size(28.dp)
@@ -287,7 +286,7 @@ internal fun PlayerSlotButton(
                     DesiredPlayMode.LIST_LOOP -> MelodiaIcons.Repeat
                     DesiredPlayMode.SINGLE_LOOP -> MelodiaIcons.RepeatOne
                     DesiredPlayMode.SHUFFLE -> MelodiaIcons.Shuffle
-                    DesiredPlayMode.HEART -> MelodiaIcons.Sparkle
+                    DesiredPlayMode.HEART -> MelodiaIcons.HeartPulse
                 },
                 contentDescription = when (desiredPlayMode) {
                     DesiredPlayMode.LIST_LOOP -> coreStrings.playModeListLoop
@@ -327,7 +326,7 @@ internal fun PlayerSlotButton(
             }
             MelodiaIconButton(onClick = onToggleIntelligence, modifier = modifier) {
                 Icon(
-                    MelodiaIcons.Sparkle,
+                    MelodiaIcons.HeartPulse,
                     contentDescription = coreStrings.heartModeDesc,
                     tint = animatedTint,
                     modifier = Modifier

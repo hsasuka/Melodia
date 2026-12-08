@@ -105,7 +105,6 @@ import com.lin0721.linmusic.core.ui.icons.Share
 import com.lin0721.linmusic.core.ui.icons.Shuffle
 import com.lin0721.linmusic.core.ui.icons.SkipNext
 import com.lin0721.linmusic.core.ui.icons.SkipPrevious
-import com.lin0721.linmusic.core.ui.icons.Sparkle
 import com.lin0721.linmusic.core.ui.icons.Subtitles
 import com.lin0721.linmusic.core.ui.icons.ThumbDown
 import com.lin0721.linmusic.core.ui.interaction.pressable
@@ -848,7 +847,7 @@ private fun playerButtonIcon(item: PlayerButton): ImageVector = when (item) {
     PlayerButton.SHUFFLE -> MelodiaIcons.Shuffle
     PlayerButton.REPEAT -> MelodiaIcons.Repeat
     PlayerButton.PLAY_MODE -> MelodiaIcons.RepeatOne
-    PlayerButton.HEART_MODE -> MelodiaIcons.Sparkle
+    PlayerButton.HEART_MODE -> MelodiaIcons.HeartPulse
     PlayerButton.TEMPERA_LYRICS -> MelodiaIcons.Subtitles
     PlayerButton.NONE -> MelodiaIcons.Remove
     PlayerButton.LIKE -> MelodiaIcons.Favorite

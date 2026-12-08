@@ -76,7 +76,6 @@ import com.lin0721.linmusic.core.ui.icons.Timer
 import com.lin0721.linmusic.core.ui.icons.Close
 import com.lin0721.linmusic.core.ui.icons.Delete
 import com.lin0721.linmusic.core.ui.icons.Infinity
-import com.lin0721.linmusic.core.ui.icons.Sparkle
 
 // 有效屏幕高度低于该值（dp）视为低高度屏幕
 private const val SHORT_SCREEN_HEIGHT_DP = 480
@@ -703,7 +702,7 @@ private fun PlayModeInfoRow(
         val (icon, label) = when {
             isPersonalFm -> MelodiaIcons.Radio to queueStrings.queueModePersonalFm(queueStrings.fmModeName(personalFmMode))
             isRoaming -> MelodiaIcons.Infinity to queueStrings.queueModeRoaming
-            isIntelligence || desiredPlayMode == DesiredPlayMode.HEART -> MelodiaIcons.Sparkle to queueStrings.queueModeHeart
+            isIntelligence || desiredPlayMode == DesiredPlayMode.HEART -> MelodiaIcons.HeartPulse to queueStrings.queueModeHeart
             desiredPlayMode == DesiredPlayMode.LIST_LOOP -> MelodiaIcons.Repeat to coreStrings.playModeListLoop
             desiredPlayMode == DesiredPlayMode.SINGLE_LOOP -> MelodiaIcons.RepeatOne to coreStrings.playModeSingleLoop
             else -> MelodiaIcons.Shuffle to coreStrings.playModeShuffle

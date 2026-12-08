@@ -65,7 +65,6 @@ import com.lin0721.linmusic.core.ui.icons.Share
 import com.lin0721.linmusic.core.ui.icons.Album
 import com.lin0721.linmusic.core.ui.icons.Clock
 import com.lin0721.linmusic.core.ui.icons.Group
-import com.lin0721.linmusic.core.ui.icons.Sparkle
 import com.lin0721.linmusic.core.ui.icons.Tune
 import com.lin0721.linmusic.core.ui.icons.Video
 
@@ -97,8 +96,6 @@ fun SongMoreOptionsSheet(
     onArtistClick: () -> Unit,
     onShowTimerClick: () -> Unit,
     onQualitySelected: (String) -> Unit,
-    isIntelligence: Boolean,
-    onToggleIntelligence: (Boolean) -> Unit,
     onStartSimilarRoaming: () -> Unit,
     onInsertSimilarSongs: () -> Unit,
     onCollectClick: () -> Unit,
@@ -254,20 +251,6 @@ fun SongMoreOptionsSheet(
                 )
             }
 
-            // 打开心动模式已合并到播放键左侧四态按钮；这里只保留关闭入口
-            if (!isPodcast && isIntelligence) {
-                OptionRow(
-                    icon = MelodiaIcons.Sparkle,
-                    text = if (isIntelligence) coreStrings.disableHeartMode else coreStrings.enableHeartMode,
-                    onClick = {
-                        scope.launch {
-                            sheetState.hide()
-                            onDismiss()
-                            onToggleIntelligence(!isIntelligence)
-                        }
-                    }
-                )
-            }
 
             if (isPersonalFm) {
                 OptionRow(

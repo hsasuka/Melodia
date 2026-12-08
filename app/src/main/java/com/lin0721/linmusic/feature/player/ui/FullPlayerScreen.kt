@@ -980,6 +980,7 @@ private fun FullPlayerScreenContent(
             onToggleSidebarFullscreen = onToggleSidebarFullscreen,
             isSidebarFullscreen = isSidebarFullscreen,
             playContext = playContext,
+            sourceName = playSource?.name,
             podcastRadioName = podcast.radioName,
             onPlaylistClick = openPlaylistSource,
             activeLyricIndices = activeLyricIndices,
@@ -1162,6 +1163,7 @@ private fun FullPlayerScreenContent(
                         fullPlayerPluginSection(pluginFullLayout, pluginParts, isLandscape) { barModifier ->
                             FullPlayerSourceBar(
                                 playContext = playContext,
+                                sourceName = playSource?.name,
                                 podcastRadioName = podcast.radioName,
                                 onClose = onClose,
                                 onMoreClick = { showMoreOptionsSheet = true },
@@ -1189,6 +1191,7 @@ private fun FullPlayerScreenContent(
                         title = displayedTitle,
                         artist = displayedArtist,
                         playContext = playContext,
+                        sourceName = playSource?.name,
                         podcast = podcast,
                         onToggleSubscribe = viewModel::toggleSubscribe,
                         playbackSpeed = playbackSpeed,
@@ -1214,7 +1217,7 @@ private fun FullPlayerScreenContent(
                         onToggleShuffle = viewModel.playerManager::toggleShuffle,
                         onToggleRepeat = viewModel.playerManager::toggleRepeat,
                         onDisableRoaming = { viewModel.playerManager.disableRoaming() },
-                        onDisableIntelligence = { viewModel.playerManager.disableIntelligence() },
+                        onDisableIntelligence = { playerManager.setDesiredPlayMode(DesiredPlayMode.LIST_LOOP) },
                         personalFmMode = personalFmMode,
                         onPersonalFmModeClick = { showPersonalFmModeSheet = true },
                         onTrashFm = viewModel::trashCurrentFmSong,
@@ -1350,6 +1353,7 @@ private fun FullPlayerScreenContent(
                 sourceBar = { barModifier ->
                     FullPlayerSourceBar(
                         playContext = playContext,
+                        sourceName = playSource?.name,
                         podcastRadioName = podcast.radioName,
                         onClose = onClose,
                         onMoreClick = { showMoreOptionsSheet = true },
@@ -1412,7 +1416,7 @@ private fun FullPlayerScreenContent(
                         isRoaming = playContext == "similar_roaming",
                         onDisableRoaming = { viewModel.playerManager.disableRoaming() },
                         isIntelligence = playContext == "intelligence",
-                        onDisableIntelligence = { viewModel.playerManager.disableIntelligence() },
+                        onDisableIntelligence = { playerManager.setDesiredPlayMode(DesiredPlayMode.LIST_LOOP) },
                         isPersonalFm = isPersonalFm,
                         onTrashFm = viewModel::trashCurrentFmSong,
                         showModeButtons = !podcast.isPodcast,
@@ -1675,7 +1679,7 @@ private fun FullPlayerScreenContent(
                 showQueueSheet = false
             },
             onDisableRoaming = { viewModel.playerManager.disableRoaming() },
-            onDisableIntelligence = { viewModel.playerManager.disableIntelligence() },
+            onDisableIntelligence = { playerManager.setDesiredPlayMode(DesiredPlayMode.LIST_LOOP) },
             onDisablePersonalFm = viewModel::disablePersonalFm,
             onPersonalFmModeClick = { showPersonalFmModeSheet = true },
             onSelectPersonalFmMode = viewModel::switchPersonalFmMode,
@@ -1694,14 +1698,6 @@ private fun FullPlayerScreenContent(
                 showTimerSheet = true
             },
             onQualitySelected = viewModel::updateQuality,
-            onToggleIntelligence = { checked ->
-                if (checked) {
-                    val songId = currentTrack.mediaId.toLongOrNull() ?: 0L
-                    viewModel.startIntelligenceMode(songId, title, artist, coverUrl)
-                } else {
-                    viewModel.playerManager.disableIntelligence()
-                }
-            },
             onStartSimilarRoaming = {
                 val songId = currentTrack.mediaId.toLongOrNull() ?: 0L
                 viewModel.startSimilarSongsRoaming(songId, title, artist, coverUrl)

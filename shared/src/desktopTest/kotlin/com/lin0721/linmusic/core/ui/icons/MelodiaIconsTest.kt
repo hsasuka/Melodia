@@ -30,6 +30,7 @@ class MelodiaIconsTest {
             MelodiaIcons.Library,
             MelodiaIcons.Radio,
             MelodiaIcons.Heart,
+            MelodiaIcons.HeartPulse,
             MelodiaIcons.Explore,
             MelodiaIcons.Calendar,
             MelodiaIcons.LocalMusic,
