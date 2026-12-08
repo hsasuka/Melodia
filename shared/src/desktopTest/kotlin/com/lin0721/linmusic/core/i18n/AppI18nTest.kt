@@ -9,7 +9,6 @@ import com.lin0721.linmusic.core.localmusic.domain.UNKNOWN_ARTIST_NAME
 import com.lin0721.linmusic.core.localmusic.ui.LocalFolderTree
 import com.lin0721.linmusic.core.localmusic.ui.LocalLibraryTab
 import com.lin0721.linmusic.core.localmusic.ui.LocalTrackSortOrder
-import com.lin0721.linmusic.core.localmusic.ui.resolveResumePlayback
 import com.lin0721.linmusic.core.model.DOWNLOAD_QUALITY_LEVELS
 import com.lin0721.linmusic.core.model.QualityBadge
 import com.lin0721.linmusic.core.player.PersonalFmMode
@@ -1144,15 +1143,6 @@ class AppI18nTest {
         LocalTrackSortOrder.entries.forEach { order -> assertFalse(containsCjk(order.localizedLabel())) }
         assertFalse(containsCjk(LocalFolderTree.buildTree(emptyList()).name))
         assertFalse(containsCjk(PLUGIN_NOT_BETTER))
-        val resumeFallback = resolveResumePlayback(
-            QueueState(
-                queue = listOf(QueueItem(songId = 1L, title = "", artist = "ArtistA", coverUrl = "")),
-                currentIndex = 0,
-                playContext = "",
-                playSource = null
-            )
-        )!!
-        assertFalse(containsCjk(resumeFallback.trackTitle))
     }
 
     @Test

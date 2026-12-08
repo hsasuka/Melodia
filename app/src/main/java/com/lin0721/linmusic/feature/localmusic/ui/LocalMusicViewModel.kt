@@ -301,6 +301,9 @@ class LocalMusicViewModel(
         }
     }
 
+    private val playContext: String
+        get() = AppI18n.current.localMusic.playContextLocalMusic
+
 
     fun setSortOrder(order: LocalMusicSortOrder) {
         val state = currentSuccess() ?: return

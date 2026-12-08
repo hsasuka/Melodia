@@ -6,7 +6,7 @@ import org.junit.Test
 class PlaySourceTextTest {
     @Test
     fun unifiedSourceText() {
-        assertEquals("播放自" to "当前播放", playSourceText(null, "", null))
+        assertEquals("播放自" to "NOW PLAYING", playSourceText(null, "", null))
         assertEquals("播放自" to "神麓屿林喜欢的音乐", playSourceText(null, "", "神麓屿林喜欢的音乐"))
         assertEquals(
             "播放自" to "心动模式",

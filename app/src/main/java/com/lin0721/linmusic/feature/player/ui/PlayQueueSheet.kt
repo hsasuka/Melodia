@@ -820,7 +820,7 @@ private fun BottomActionRow(
                 imageVector = when {
                     isPersonalFm -> MelodiaIcons.Radio
                     isRoaming -> MelodiaIcons.Infinity
-                    isIntelligence -> MelodiaIcons.Sparkle
+                    isIntelligence -> MelodiaIcons.HeartPulse
                     else -> MelodiaIcons.Shuffle
                 },
                 contentDescription = null,

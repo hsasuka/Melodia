@@ -258,6 +258,8 @@ internal val EnSettingsDetailStrings: SettingsDetailStrings = object : SettingsD
             PlayerButton.REPEAT -> playerButtonRepeat
             PlayerButton.PLAY_MODE -> playerButtonPlayMode
             PlayerButton.HEART_MODE -> playerButtonHeartMode
+            PlayerButton.TEMPERA_LYRICS -> "Tempera Lyrics"
+            PlayerButton.NONE -> "None"
             PlayerButton.LIKE -> playerButtonLike
             PlayerButton.DISLIKE -> playerButtonDislike
             PlayerButton.SEEK_BACK -> playerButtonSeekBack

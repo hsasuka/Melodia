@@ -25,7 +25,7 @@ fun playSourceText(
         "style_favourite" -> p.playingFromPrefix to AppI18n.current.explore.music.favouriteInStyle
         "intelligence" -> p.playingFromPrefix to p.sourceHeartMode
         PlaybackController.CONTEXT_PERSONAL_FM -> p.playingFromPrefix to p.sourcePersonalFm
-        PlaybackController.CONTEXT_PODCAST -> p.playingFromPodcastPrefix to podcastRadioName.ifBlank { p.sourcePodcastFallback }
+        PlaybackController.CONTEXT_PODCAST -> p.playingFromPrefix to podcastRadioName.ifBlank { p.sourcePodcastFallback }
         else -> when {
             playContext.startsWith("风格日推") ->
                 p.playingFromPrefix to (p.sourceStyleMix + playContext.removePrefix("风格日推"))
@@ -37,7 +37,7 @@ fun playSourceText(
                 }
                 p.playingFromPrefix to styleName
             }
-            else -> p.playingFromPlaylistPrefix to playContext
+            else -> p.playingFromPrefix to playContext
         }
     }
 }

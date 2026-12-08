@@ -258,6 +258,8 @@ internal val ZhCnSettingsDetailStrings: SettingsDetailStrings = object : Setting
             PlayerButton.REPEAT -> playerButtonRepeat
             PlayerButton.PLAY_MODE -> playerButtonPlayMode
             PlayerButton.HEART_MODE -> playerButtonHeartMode
+            PlayerButton.TEMPERA_LYRICS -> "动态歌词"
+            PlayerButton.NONE -> "无"
             PlayerButton.LIKE -> playerButtonLike
             PlayerButton.DISLIKE -> playerButtonDislike
             PlayerButton.SEEK_BACK -> playerButtonSeekBack
