@@ -512,13 +512,7 @@ fun PlayQueueSheet(
                 if (!isRoaming && !isPersonalFm) {
                     if (upcomingStart < queue.size) {
                         item(key = "header_upcoming") {
-                            SectionLabel(
-                                if (playMode == PlayMode.SHUFFLE) {
-                                    queueStrings.shuffleSourceHeader(playSourceText(playContext, "").second)
-                                } else {
-                                    queueStrings.sectionUpNext
-                                }
-                            )
+                            SectionLabel(queueStrings.sectionUpNext)
                         }
                         itemsIndexed(
                             items = queue.subList(upcomingStart, queue.size),

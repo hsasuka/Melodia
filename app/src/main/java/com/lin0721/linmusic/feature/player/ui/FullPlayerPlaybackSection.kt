@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.Alignment
@@ -26,9 +24,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
-import com.lin0721.linmusic.core.ui.components.MelodiaIconButton
-import com.lin0721.linmusic.core.ui.icons.MelodiaIcons
-import com.lin0721.linmusic.core.ui.icons.Subtitles
 import com.lin0721.linmusic.core.ui.components.CoverPreviewBounds
 import com.lin0721.linmusic.core.ui.components.SwipeQueueTarget
 import com.lin0721.linmusic.core.ui.theme.uiTween
@@ -237,17 +232,6 @@ fun LazyListScope.fullPlayerPlaybackSection(
                         marquee = true,
                         modifier = Modifier.weight(1f)
                     )
-                    MelodiaIconButton(
-                        onClick = onTemperaLyricsClick,
-                        modifier = Modifier.offset(x = 10.dp)
-                    ) {
-                        Icon(
-                            MelodiaIcons.Subtitles,
-                            contentDescription = "动态排版歌词",
-                            tint = MelodiaColors.TextPrimary,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
                 }
             }
         }
