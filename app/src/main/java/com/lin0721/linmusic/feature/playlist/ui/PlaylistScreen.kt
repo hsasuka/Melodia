@@ -21,6 +21,7 @@ import com.lin0721.linmusic.core.player.PlayMode
 import com.lin0721.linmusic.core.player.DesiredPlayMode
 import com.lin0721.linmusic.core.platform.AlbumId
 import com.lin0721.linmusic.core.platform.PlaylistId
+import com.lin0721.linmusic.core.player.PlaybackController
 import com.lin0721.linmusic.core.share.SongShareLink
 import com.lin0721.linmusic.core.source.MusicPlatform
 import com.lin0721.linmusic.feature.player.share.CollectionShareRequest
@@ -129,13 +130,13 @@ fun PlaylistScreen(
     val common = S.common
     val motion = LocalUiMotion.current
     val settingsPreferences = koinInject<com.lin0721.linmusic.core.preferences.SettingsPreferences>()
-    val playerManager: com.lin0721.linmusic.core.player.PlayerManager = koinInject()
     val showTrackIndex by settingsPreferences.playlistTrackIndexEnabled.collectAsStateWithLifecycle(false)
     val uiState      by viewModel.uiState.collectAsStateWithLifecycle()
     val currentTrack by viewModel.playerManager.nowPlaying.collectAsStateWithLifecycle()
     val isPlaying by viewModel.playerManager.playWhenReady.collectAsStateWithLifecycle()
-    val desiredPlayMode by playerManager.desiredPlayMode.collectAsStateWithLifecycle()
     val playContext by viewModel.playerManager.playContext.collectAsStateWithLifecycle()
+    val desiredPlayMode by viewModel.playerManager.desiredPlayMode.collectAsStateWithLifecycle()
+    val playSource by viewModel.playerManager.playSource.collectAsStateWithLifecycle()
     val likedSongIds by viewModel.likedSongIds.collectAsStateWithLifecycle()
     val unplayableIds by viewModel.unplayableIds.collectAsStateWithLifecycle()
     val externalTracks by viewModel.externalTracks.collectAsStateWithLifecycle()
@@ -352,8 +353,11 @@ fun PlaylistScreen(
                 val canComment = !state.isReadOnlyKugou && (isKugou || (state.playlist.id > 0L && !isPluginCollectionId(state.playlist.id)))
                 val canShare = state.shareRawId(isAlbum) != null
                 val isShuffleActive = desiredPlayMode == DesiredPlayMode.SHUFFLE || desiredPlayMode == DesiredPlayMode.HEART
-                // 当前播放队列的来源是否就是这个歌单（playContext 存的是歌单名）
-                val isThisPlaylistContext = playContext == state.playlist.name
+                // 当前播放队列的来源是否就是这个歌单；心动上下文按来源歌单判断
+                val isHeartFromThisPlaylist = desiredPlayMode == DesiredPlayMode.HEART &&
+                    playContext == PlaybackController.CONTEXT_INTELLIGENCE &&
+                    playSource?.id == state.playlist.id
+                val isThisPlaylistContext = playContext == state.playlist.name || isHeartFromThisPlaylist
                 val isCurrentlyPlayingThis = isThisPlaylistContext && isPlaying
 
                 // 进入/退出重排模式复用 MelodiaNavHost 的整屏切换动效（滑入+淡入/滑出+淡出），
@@ -695,12 +699,7 @@ fun PlaylistScreen(
                                 viewModel.playAll()
                             }
                         },
-                        isShuffleActive = isShuffleActive,
                         isCurrentlyPlayingThis = isCurrentlyPlayingThis,
-                        onShuffleToggle = {
-                            // 纯开关，不直接触发播放；复用全局播放模式，跟全屏播放器的随机按钮保持一致
-                            playerManager.cycleDesiredPlayMode()
-                        },
                         onLikeClick = { songId ->
                             viewModel.prepareCollectDialog(songId)
                         },

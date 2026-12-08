@@ -27,9 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.lin0721.linmusic.core.i18n.S
 import com.lin0721.linmusic.core.ui.components.MelodiaIconButton
-import com.lin0721.linmusic.core.ui.interaction.pressScale
 import com.lin0721.linmusic.core.ui.theme.MelodiaColors
-import com.lin0721.linmusic.core.ui.theme.MelodiaPress
 import com.lin0721.linmusic.core.ui.theme.MelodiaSpacing
 import com.lin0721.linmusic.core.ui.theme.headerCoverBase
 import com.lin0721.linmusic.core.ui.theme.paneBackdrop
@@ -141,7 +139,6 @@ fun BoxScope.PlaylistDockedPlayButton(
         shape          = CircleShape,
         interactionSource = playInteraction,
         modifier       = Modifier
-            .pressScale(MelodiaPress.Transport, playInteraction)
             .align(Alignment.TopEnd)
             .padding(end = MelodiaSpacing.md)
             .offset { IntOffset(0, dockedOffsetYProvider().roundToInt()) }

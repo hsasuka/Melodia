@@ -61,7 +61,6 @@ import com.lin0721.linmusic.core.ui.theme.themedShadow
 import com.lin0721.linmusic.core.ui.theme.uiTween
 import com.lin0721.linmusic.core.ui.icons.MelodiaIcons
 import com.lin0721.linmusic.core.ui.icons.CheckCircleFilled
-import com.lin0721.linmusic.core.ui.icons.Shuffle
 import com.lin0721.linmusic.core.ui.icons.AddCircle
 import com.lin0721.linmusic.core.ui.icons.CheckCircle
 import com.lin0721.linmusic.core.ui.icons.ChevronRight
@@ -84,8 +83,6 @@ fun PlaylistHeaderItem(
     dominantColor: Color,
     onColorCalculated: (Color) -> Unit,
     onPlayAll: () -> Unit,
-    onShuffleToggle: () -> Unit,
-    isShuffleActive: Boolean,
     isCurrentlyPlayingThis: Boolean,
     isSubscribed: Boolean,
     onSubscribeClick: () -> Unit,
@@ -375,17 +372,6 @@ fun PlaylistHeaderItem(
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(MelodiaSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                            MelodiaIconButton(
-                                onClick = onShuffleToggle,
-                                modifier = Modifier.size(48.dp)
-                            ) {
-                                Icon(
-                                    MelodiaIcons.Shuffle,
-                                    p.shufflePlay,
-                                    tint = if (isShuffleActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
                             // 真实按钮永远透明，只用来占位和上报自身位置；
                             // 可见的播放按钮是顶层叠加的那一个，见 PlaylistTopBar 的 PlaylistDockedPlayButton
                             FloatingActionButton(

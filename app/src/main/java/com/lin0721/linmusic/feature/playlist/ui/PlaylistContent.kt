@@ -92,8 +92,6 @@ fun PlaylistContent(
     onPlayRecommendedSong: (Track) -> Unit,
     onAddToPlayNext: (Track) -> Unit,
     onPlayAll: () -> Unit,
-    onShuffleToggle: () -> Unit,
-    isShuffleActive: Boolean,
     isCurrentlyPlayingThis: Boolean,
     onLikeClick: (Long) -> Unit,
     onQuickLike: (Long) -> Unit,
@@ -257,10 +255,9 @@ fun PlaylistContent(
 
     // 播放按钮停靠位：按钮中心正好卡在顶栏下边缘
     val dockedYPx = with(density) { (overlayHeight - 28.dp).toPx() }
-    // 按钮在完全未滚动时的基准 Y（由 PlaylistHeaderItem 里那个透明占位按钮上报，
-    // 只在滚到顶部时才接受更新，滚动过程中不重新测量）
-    // 用listState.firstVisibleItemScrollOffset 做数学换算得到实时位置
-    // 已知问题：切换播放/暂停图标会让按钮跳一下，根因还没查清楚，先放着
+    // 按钮在完全未滚动时的基准 Y（由 PlaylistHeaderItem 里那个透明占位按钮上报）。
+    // 用 listState.firstVisibleItemScrollOffset 做数学换算得到实时位置；
+    // 滚动过程中不重新测量，只在回到顶部时跟随 header 的最终布局更新。
     var playButtonBaselineYPx by remember { mutableFloatStateOf(Float.MAX_VALUE) }
 
     var collectSongId by remember { mutableStateOf<Long?>(null) }
@@ -314,8 +311,6 @@ fun PlaylistContent(
                             dominantColor       = dominantColor,
                             onColorCalculated   = { dominantColor = it },
                             onPlayAll              = onPlayAll,
-                            onShuffleToggle        = onShuffleToggle,
-                            isShuffleActive        = isShuffleActive,
                             isCurrentlyPlayingThis = isCurrentlyPlayingThis,
                             isSubscribed        = isSubscribed,
                             onSubscribeClick    = onSubscribeClick,
