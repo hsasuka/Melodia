@@ -367,7 +367,7 @@ object ZhCnStrings : MelodiaStrings {
 
         override val bottomBarCustomizationTitle = "底栏自定义"
         override val bottomBarGradientTitle = "底栏渐变透明"
-        override val bottomBarGradientSubtitle = "底栏背景由透明向下渐变到主题背景色（仅手机布局）"
+        override val bottomBarGradientSubtitle = "迷你卡与底栏背景由透明向下渐变到主题背景色（仅手机布局）"
         override val startInLibraryTitle = "启动默认打开音乐库"
         override val startInLibrarySubtitle = "冷启动时直接进入音乐库页面"
         override val bottomBarSheetTitle = "底栏自定义"

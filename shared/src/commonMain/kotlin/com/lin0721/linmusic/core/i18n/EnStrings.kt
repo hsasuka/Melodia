@@ -374,7 +374,7 @@ object EnStrings : MelodiaStrings {
 
         override val bottomBarCustomizationTitle = "Customize Bottom Bar"
         override val bottomBarGradientTitle = "Gradient Bottom Bar"
-        override val bottomBarGradientSubtitle = "Fade the bottom bar into the theme background (phone layout only)"
+        override val bottomBarGradientSubtitle = "Fade the mini player and bottom bar into the theme background (phone layout only)"
         override val startInLibraryTitle = "Open Library on Launch"
         override val startInLibrarySubtitle = "Start directly on the Library tab on cold launch"
         override val bottomBarSheetTitle = "Customize Bottom Bar"

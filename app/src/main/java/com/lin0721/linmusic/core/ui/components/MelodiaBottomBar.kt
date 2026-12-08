@@ -146,7 +146,8 @@ fun MiniPlayerCard(
     likeMode: MiniPlayerLikeMode = MiniPlayerLikeMode.Collect,
     expanded: Boolean = false,
     remoteDeviceName: String? = null,
-    onDeviceClick: (() -> Unit)? = null
+    onDeviceClick: (() -> Unit)? = null,
+    transparentBackground: Boolean = false
 ) {
     val motion = LocalUiMotion.current
     if (currentTrack == null) return
@@ -256,14 +257,19 @@ fun MiniPlayerCard(
     val foreground = pluginFrame.contentColor?.resolve(coverColors)
     val isLandscape = rememberMelodiaOrientationClass() == MelodiaOrientationClass.Landscape
     val miniPlayerCornerRadius = 8.dp
-    val miniPlayerShape = pluginFrame.corners?.toShape() ?: RoundedCornerShape(miniPlayerCornerRadius)
+    // 渐变底栏开启时卡片保留原背景色并半透明，四角统一用同一个圆角
+    val miniPlayerShape = if (transparentBackground) {
+        RoundedCornerShape(miniPlayerCornerRadius)
+    } else {
+        pluginFrame.corners?.toShape() ?: RoundedCornerShape(miniPlayerCornerRadius)
+    }
     val miniPlayerShadowAlpha = if (MelodiaColors.IsDark) 0.4f else 0.16f
     Box(
         modifier = modifier
             .fillMaxWidth()
             .then(
                 // 弥散阴影让卡片从背景上浮起来，避免边缘跟背景生硬贴死；浅色底上阴影需要淡很多
-                if (pluginFrame.shadow) {
+                if (pluginFrame.shadow || transparentBackground) {
                     Modifier.shadow(
                         elevation = 16.dp,
                         shape = miniPlayerShape,
@@ -304,10 +310,17 @@ fun MiniPlayerCard(
                 FrameBackground.Host -> Box(
                     modifier = Modifier
                         .matchParentSize()
+                        // 渐变底栏开启时保留原背景色，仅降低不透明度，让后面的渐变透出来
+                        .then(if (transparentBackground) Modifier.graphicsLayer(alpha = 0.85f) else Modifier)
                         .then(if (isCoverBackdrop(CoverGroup.PLAYER)) Modifier.playerBackdrop(fillColor) else Modifier.background(fillColor))
                 )
                 is FrameBackground.Fill -> {
-                    Box(Modifier.matchParentSize().layoutFill(requireNotNull(animatedPluginFill)))
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .then(if (transparentBackground) Modifier.graphicsLayer(alpha = 0.85f) else Modifier)
+                            .layoutFill(requireNotNull(animatedPluginFill))
+                    )
                 }
                 FrameBackground.None -> Unit
             }

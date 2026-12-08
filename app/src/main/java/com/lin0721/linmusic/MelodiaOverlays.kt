@@ -305,9 +305,14 @@ fun MelodiaBottomOverlay(
                                 likeMode = miniPlayerLikeMode,
                                 remoteDeviceName = remoteDeviceName,
                                 onDeviceClick = onDeviceClick,
+                                transparentBackground = gradientActive,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = MelodiaSpacing.sm)
+                                    .padding(
+                                        start = MelodiaSpacing.md,
+                                        end = MelodiaSpacing.md,
+                                        bottom = if (gradientActive) MelodiaSpacing.sm else 0.dp
+                                    )
                             )
                         }
 
