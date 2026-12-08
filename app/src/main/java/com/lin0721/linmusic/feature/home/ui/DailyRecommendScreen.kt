@@ -128,10 +128,11 @@ import com.lin0721.linmusic.core.ui.icons.MusicNote
 import com.lin0721.linmusic.core.ui.icons.Play
 import com.lin0721.linmusic.core.ui.icons.PlaylistAdd
 import com.lin0721.linmusic.core.ui.icons.Queue
-import com.lin0721.linmusic.core.ui.icons.Shuffle
 import com.lin0721.linmusic.core.ui.interaction.pressable
 import com.lin0721.linmusic.core.ui.theme.BottomSheetShape
 import com.lin0721.linmusic.core.ui.theme.LocalMelodiaWindowSizeClass
+import androidx.compose.ui.platform.LocalDensity
+import com.lin0721.linmusic.core.ui.theme.LocalUiMotion
 import com.lin0721.linmusic.core.ui.theme.MelodiaColors
 import com.lin0721.linmusic.core.ui.theme.MelodiaPress
 import com.lin0721.linmusic.core.ui.theme.MelodiaSpacing
@@ -280,6 +281,8 @@ private fun DailyRecommendReadyContent(
     val showLikedBadge = rememberShowLikedBadge()
     val scope = rememberCoroutineScope()
     val h = S.home
+    val motion = LocalUiMotion.current
+    val density = LocalDensity.current
 
     var collectSongId by remember { mutableStateOf<Long?>(null) }
     CollectPromptEffect(songCollectDelegate.collectPromptEvent) { songId ->
@@ -389,8 +392,7 @@ private fun DailyRecommendReadyContent(
                     isHistoryActive = isHistoryMode,
                     isStyleActive = isStyleSource,
                     searchExpanded = searchExpanded,
-                    onPlayAll = { viewModel.play() },
-                    onShuffle = { viewModel.shuffle() },
+                    onPlayAll = { viewModel.playRandom() },
                     onToggleSearch = {
                         if (searchExpanded) searchQuery = ""
                         searchExpanded = !searchExpanded
@@ -498,7 +500,7 @@ private fun DailyRecommendReadyContent(
                                     if (selectionUi.active) {
                                         selectionUi.onToggle(song.id)
                                     } else {
-                                        viewModel.play(originalIndex)
+                                        viewModel.playTrack(originalIndex)
                                     }
                                 },
                                 onArtistClick = {
@@ -605,7 +607,16 @@ private fun DailyRecommendReadyContent(
                     val idx = filteredItems.indexOfFirst { it.song.id == id }
                     if (idx >= 0) {
                         scope.launch {
-                            listState.animateScrollToItem(trackListStartIndex + idx)
+                            val itemIndex = trackListStartIndex + idx
+                            val info = listState.layoutInfo
+                            val rowHeightPx = info.visibleItemsInfo
+                                .firstOrNull { it.index >= trackListStartIndex }
+                                ?.size
+                                ?.toFloat()
+                                ?: with(density) { 72.dp.toPx() }
+                            val viewportPx = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
+                            val centerOffset = -(viewportPx / 2f - rowHeightPx / 2f).toInt()
+                            listState.animateScrollToItem(itemIndex, scrollOffset = centerOffset)
                         }
                     }
                 },
@@ -1202,7 +1213,6 @@ private fun DailyRecommendActionBar(
     isStyleActive: Boolean,
     searchExpanded: Boolean,
     onPlayAll: () -> Unit,
-    onShuffle: () -> Unit,
     onToggleSearch: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenStyle: () -> Unit
@@ -1238,28 +1248,13 @@ private fun DailyRecommendActionBar(
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = h.dailyPlayButton,
+                    text = "随机抽选",
                     color = MaterialTheme.colorScheme.onPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .pressable(MelodiaPress.Icon, enabled = canPlay, onClick = onShuffle),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = MelodiaIcons.Shuffle,
-                    contentDescription = h.dailyShufflePlayDesc,
-                    tint = if (canPlay) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
 
             Box(
                 modifier = Modifier

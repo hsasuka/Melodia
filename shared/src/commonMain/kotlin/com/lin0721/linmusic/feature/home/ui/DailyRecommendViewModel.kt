@@ -9,6 +9,7 @@ import com.lin0721.linmusic.core.network.AppError
 import com.lin0721.linmusic.core.network.ResourceProvider
 import com.lin0721.linmusic.core.network.toUserMessage
 import com.lin0721.linmusic.core.player.PlaybackController
+import com.lin0721.linmusic.core.player.PlayMode
 import com.lin0721.linmusic.core.player.QueueItem
 import com.lin0721.linmusic.core.songquality.SongQualityCache
 import com.lin0721.linmusic.core.source.MusicPlatform
@@ -413,14 +414,30 @@ class DailyRecommendViewModel(
     fun play(startIndex: Int = 0) {
         val (songs, context) = activeSongsAndContext() ?: return
         val items = songs.map { it.toQueueItem() }
-        playerManager.playAllQueue(items, playContext = context)
+        playerManager.playAllQueue(items, playContext = context, startIndex = startIndex)
     }
-
-    fun shuffle() {
+    // 点击具体歌曲：保留被点曲目为起播点，后续按当前四态顺序播放
+    fun playTrack(startIndex: Int) {
         val (songs, context) = activeSongsAndContext() ?: return
         val items = songs.map { it.toQueueItem() }
-        playerManager.playAllQueue(items, playContext = context)
+        playerManager.playQueue(items, startIndex.coerceIn(items.indices), playContext = context)
     }
+    // 随机抽选：随机模式沿用系统洗牌；其它模式随机挑一首起播，但保留当前四态遍历方式
+    fun playRandom() {
+        val (songs, context) = activeSongsAndContext() ?: return
+        if (playerManager.playMode.value == PlayMode.SHUFFLE || songs.size <= 1) {
+            play()
+            return
+        }
+        val items = songs.map { it.toQueueItem() }
+        val playingIds = setOfNotNull(
+            playerManager.currentQueueItem.value?.songId,
+            playerManager.nowPlaying.value?.mediaId?.toLongOrNull()
+        )
+        val candidates = items.indices.filter { items[it].songId !in playingIds }
+        play(if (candidates.isEmpty()) items.indices.random() else candidates.random())
+    }
+
 
     fun addAllToQueue() {
         val (songs, _) = activeSongsAndContext() ?: return
