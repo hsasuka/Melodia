@@ -88,8 +88,9 @@ interface PlaybackController {
     fun playAllQueue(
         items: List<QueueItem>,
         playContext: String? = null,
-        source: PlaySource? = null
-    ) = playQueue(items, 0, playContext, source)
+        source: PlaySource? = null,
+        startIndex: Int = 0
+    ) = playQueue(items, startIndex, playContext, source)
     fun playAudio(
         songId: Long,
         url: String,

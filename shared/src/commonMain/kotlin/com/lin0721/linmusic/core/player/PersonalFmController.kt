@@ -133,7 +133,7 @@ class PersonalFmController(
 
     // 首次进入 FM 时备份原队列，并强制切回列表循环（禁用单曲循环/随机）
     fun prepare() {
-        if (!isPersonalFm) {
+        if (!isPersonalFm && !queue.snapshotAvailable) {
             queue.takeSnapshot()
         }
         queue.setPlayMode(PlayMode.LIST_LOOP)

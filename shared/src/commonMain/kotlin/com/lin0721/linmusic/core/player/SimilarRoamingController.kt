@@ -46,7 +46,7 @@ class SimilarRoamingController(
 
     // 进入漫游前备份队列，并强制切回列表循环
     fun prepare() {
-        queue.takeSnapshot()
+        if (!queue.snapshotAvailable) queue.takeSnapshot()
         queue.setPlayMode(PlayMode.LIST_LOOP)
         // 漫游只临时覆盖实际 PlayMode，不写用户四态设置
         lastTriggeredSongId = -1L

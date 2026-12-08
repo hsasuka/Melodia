@@ -885,9 +885,9 @@ class LanLinkRemoteCoordinator(
                     RemoteCommandAction.SWITCH_FM_PLATFORM -> cmd.platform?.let {
                         localController.switchPersonalFmPlatform(it)
                     }
-                    RemoteCommandAction.TOGGLE_SHUFFLE -> localController.toggleShuffle()
-                    RemoteCommandAction.TOGGLE_REPEAT -> localController.toggleRepeat()
-                    RemoteCommandAction.ROTATE_PLAY_MODE -> localController.rotatePlayMode()
+                    RemoteCommandAction.TOGGLE_SHUFFLE,
+                    RemoteCommandAction.TOGGLE_REPEAT,
+                    RemoteCommandAction.ROTATE_PLAY_MODE -> localController.cycleDesiredPlayMode()
                     RemoteCommandAction.RELOAD_CURRENT -> localController.reloadCurrentTrack()
                     RemoteCommandAction.CANCEL_PENDING_SKIP -> {
                         localController.cancelPendingSkip()

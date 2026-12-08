@@ -233,7 +233,6 @@ class PlaybackPreferences(private val dataStore: DataStore<Preferences>) {
     suspend fun saveDesiredPlayMode(mode: DesiredPlayMode) {
         dataStore.edit { prefs ->
             prefs[KEY_DESIRED_PLAY_MODE] = mode.name
-            prefs[KEY_PLAY_MODE] = mode.toPlayMode().name
             prefs[KEY_INTELLIGENCE_PREFERRED] = mode == DesiredPlayMode.HEART
         }
     }

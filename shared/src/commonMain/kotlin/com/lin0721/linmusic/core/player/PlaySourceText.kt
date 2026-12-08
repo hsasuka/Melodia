@@ -2,11 +2,15 @@ package com.lin0721.linmusic.core.player
 
 import com.lin0721.linmusic.core.i18n.AppI18n
 
-// 播放来源的标题与名称；名称为空时只显示标题
-fun playSourceText(playContext: String?, podcastRadioName: String): Pair<String, String?> {
+// 播放来源统一为「播放自 / 来源名」两行；context 为空时用持久化的 sourceName 兜底
+fun playSourceText(
+    playContext: String?,
+    podcastRadioName: String,
+    sourceName: String? = null
+): Pair<String, String?> {
     val p = AppI18n.current.player.core
     return when (playContext) {
-        null -> p.playingFromNowPlaying to null
+        null -> p.playingFromPrefix to (sourceName?.takeIf { it.isNotBlank() } ?: p.playingFromNowPlaying)
         "搜索" -> p.playingFromPrefix to p.sourceSearch
         "每日推荐" -> p.playingFromPrefix to p.sourceDailyRecommend
         "历史日推" -> p.playingFromPrefix to p.sourceDailyHistory

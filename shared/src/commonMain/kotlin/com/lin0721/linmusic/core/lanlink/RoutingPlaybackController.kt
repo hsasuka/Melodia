@@ -101,6 +101,12 @@ open class RoutingPlaybackController(
         source: PlaySource?,
         startPositionMs: Long
     ) = activeController.playQueue(items, startIndex, playContext, source, startPositionMs)
+    override fun playAllQueue(
+        items: List<QueueItem>,
+        playContext: String?,
+        source: PlaySource?,
+        startIndex: Int
+    ) = activeController.playAllQueue(items, playContext, source, startIndex)
 
     override fun playAudio(
         songId: Long,

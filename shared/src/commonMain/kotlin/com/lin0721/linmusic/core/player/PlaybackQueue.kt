@@ -20,6 +20,7 @@ class PlaybackQueue {
     private var snapshotIndex: Int = -1
     private var snapshotContext: String? = null
     private var snapshotSource: PlaySource? = null
+    private var snapshotPlayMode: PlayMode = PlayMode.LIST_LOOP
 
     private val _currentIndex = MutableStateFlow(-1)
     val currentIndex: StateFlow<Int> = _currentIndex.asStateFlow()
@@ -44,6 +45,7 @@ class PlaybackQueue {
     val isEmpty: Boolean get() = playItems.isEmpty()
 
     val original: List<QueueItem> get() = originalItems
+    val snapshotAvailable: Boolean get() = hasSnapshot
 
     fun itemAt(index: Int): QueueItem? = playItems.getOrNull(index)
 
@@ -186,8 +188,9 @@ class PlaybackQueue {
     // 追加到队列末尾；播放顺序与原始顺序都接在最后，不影响当前曲目
     fun append(items: List<QueueItem>) {
         if (items.isEmpty()) return
-        playItems = playItems + items
         originalItems = originalItems + items
+        // 单曲态只补原始队列；当前播放队列仍只保留当前一首
+        if (_playMode.value != PlayMode.SINGLE_LOOP) playItems = playItems + items
         _items.value = playItems
     }
 
@@ -196,8 +199,11 @@ class PlaybackQueue {
         val queuedIds = originalItems.mapTo(HashSet()) { it.songId }
         val fresh = items.filter { it.songId !in queuedIds }
         if (fresh.isEmpty()) return false
-        playItems = playItems + if (_playMode.value == PlayMode.SHUFFLE) fresh.shuffled() else fresh
         originalItems = originalItems + fresh
+        // 单曲态只补原始队列，切回列表/随机时这些曲目仍可用
+        if (_playMode.value != PlayMode.SINGLE_LOOP) {
+            playItems = playItems + if (_playMode.value == PlayMode.SHUFFLE) fresh.shuffled() else fresh
+        }
         _items.value = playItems
         return true
     }
@@ -335,6 +341,7 @@ class PlaybackQueue {
         snapshotIndex = -1
         snapshotContext = null
         snapshotSource = null
+        snapshotPlayMode = PlayMode.LIST_LOOP
     }
 
     // 备份当前队列与播放上下文，供退出漫游/心动模式时还原
@@ -344,11 +351,23 @@ class PlaybackQueue {
         snapshotIndex = _currentIndex.value
         snapshotContext = _playContext.value
         snapshotSource = _playSource.value
+        snapshotPlayMode = _playMode.value
     }
 
+
+    // 从外部传入的来源队列建立快照（例如从歌单重新进入心动），避免误把心动队列当成原始队列
+    fun snapshotFrom(items: List<QueueItem>, index: Int, context: String?, source: PlaySource?, mode: PlayMode) {
+        hasSnapshot = true
+        snapshotItems = items
+        snapshotIndex = index
+        snapshotContext = context
+        snapshotSource = source
+        snapshotPlayMode = mode
+    }
     // 还原备份的队列，并把当前正在播放的曲目定位到新队列中
     fun restoreSnapshot() {
         if (!hasSnapshot) return
+        _playMode.value = snapshotPlayMode
         if (snapshotItems.isNotEmpty()) {
             originalItems = snapshotItems
             val currentTrackItem = playItems.getOrNull(_currentIndex.value)
@@ -359,13 +378,12 @@ class PlaybackQueue {
                 snapshotIndex.coerceIn(0, snapshotItems.size - 1)
             }
 
-            if (_playMode.value == PlayMode.SHUFFLE) {
-                playItems = shufflePreservingCurrent(snapshotItems, newIndex)
-                _currentIndex.value = 0
-            } else {
-                playItems = snapshotItems
-                _currentIndex.value = newIndex
+            playItems = when (_playMode.value) {
+                PlayMode.SHUFFLE -> shufflePreservingCurrent(snapshotItems, newIndex)
+                PlayMode.SINGLE_LOOP -> listOf(snapshotItems[newIndex])
+                PlayMode.LIST_LOOP -> snapshotItems
             }
+            _currentIndex.value = if (_playMode.value == PlayMode.LIST_LOOP) newIndex else 0
 
             _items.value = playItems
         }

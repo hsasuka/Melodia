@@ -276,12 +276,12 @@ class RemoteSessionPlayer(
     }
 
     override fun handleSetRepeatMode(repeatMode: Int): ListenableFuture<*> {
-        routingPlaybackController.toggleRepeat()
+        routingPlaybackController.cycleDesiredPlayMode()
         return Futures.immediateVoidFuture()
     }
 
     override fun handleSetShuffleModeEnabled(shuffleModeEnabled: Boolean): ListenableFuture<*> {
-        routingPlaybackController.toggleShuffle()
+        routingPlaybackController.cycleDesiredPlayMode()
         return Futures.immediateVoidFuture()
     }
 

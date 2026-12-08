@@ -50,6 +50,31 @@ class PlaybackQueueTest {
     }
 
     @Test
+    fun `单曲态后台补全只进原始队列不显示后续曲目`() {
+        val queue = queueOf(1, 2, 3, startIndex = 1)
+        queue.applyMode(PlayMode.SINGLE_LOOP, item(2))
+        assertEquals(listOf(2L), queue.ids())
+
+        assertTrue(queue.extend(listOf(item(4), item(5))))
+        assertEquals(listOf(2L), queue.ids())
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L), queue.original.map { it.songId })
+
+        queue.applyMode(PlayMode.LIST_LOOP, item(2))
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L), queue.ids())
+    }
+
+    @Test
+    fun `快照还原进入特殊上下文前的播放模式`() {
+        val queue = queueOf(1, 2, 3, startIndex = 1)
+        queue.setPlayMode(PlayMode.SINGLE_LOOP)
+        queue.takeSnapshot()
+        queue.setPlayMode(PlayMode.LIST_LOOP)
+        queue.exitSpecialContext()
+        assertEquals(PlayMode.SINGLE_LOOP, queue.playMode.value)
+        assertEquals(listOf(2L), queue.ids())
+    }
+
+    @Test
     fun `列表循环下按模式取下一首会回绕`() {
         val queue = queueOf(1, 2, 3, startIndex = 2)
         queue.setPlayMode(PlayMode.LIST_LOOP)

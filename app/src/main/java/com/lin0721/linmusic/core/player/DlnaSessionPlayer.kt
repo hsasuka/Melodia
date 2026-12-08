@@ -277,12 +277,12 @@ class DlnaSessionPlayer(
     }
 
     override fun handleSetRepeatMode(repeatMode: Int): ListenableFuture<*> {
-        playerManager.toggleRepeat()
+        playerManager.cycleDesiredPlayMode()
         return Futures.immediateVoidFuture()
     }
 
     override fun handleSetShuffleModeEnabled(shuffleModeEnabled: Boolean): ListenableFuture<*> {
-        playerManager.toggleShuffle()
+        playerManager.cycleDesiredPlayMode()
         return Futures.immediateVoidFuture()
     }
 
