@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -168,12 +169,15 @@ fun SongLikeButton(
                 )
             }
         }
-    } else MelodiaIconButton(onClick = onToggleLike, modifier = modifier) {
-        CollectToggleIcon(
-            collected = isLiked,
-            size = 28.dp,
-            tint = MelodiaColors.TextPrimary,
-            collectedTint = MelodiaColors.OnCoverAccent
-        )
+    } else {
+        Box(modifier = modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            CollectToggleIcon(
+                collected = isLiked,
+                size = 28.dp,
+                tint = MelodiaColors.TextPrimary,
+                collectedTint = MelodiaColors.OnCoverAccent,
+                favoriteIndicator = true
+            )
+        }
     }
 }

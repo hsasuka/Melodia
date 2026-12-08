@@ -83,16 +83,6 @@ fun LazyListScope.artistMusicTab(
                                 val isLiked = track.id in likedSongIds
                                 CollectToggleButton(
                                     collected = isLiked,
-                                    onClick = {
-                                        when {
-                                            !isLoggedIn -> onRequireLogin()
-                                            isLiked -> {
-                                                onOpenCollectSheet(track.id)
-                                                onLikeClick(track.id)
-                                            }
-                                            else -> onQuickLike(track.id)
-                                        }
-                                    },
                                     modifier = Modifier.size(32.dp)
                                 )
                             }

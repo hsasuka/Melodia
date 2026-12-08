@@ -527,21 +527,6 @@ private fun DailyRecommendReadyContent(
                                         if (showLikedBadge) {
                                             CollectToggleButton(
                                                 collected = isLiked,
-                                                onClick = {
-                                                    if (isLiked) {
-                                                        collectSongId = song.id
-                                                        scope.launch {
-                                                            songCollectDelegate.prepare(song.id, likedSongIds) { ToastManager.showToast(it) }
-                                                        }
-                                                    } else {
-                                                        scope.launch {
-                                                            val homeStrings = AppI18n.current.home
-                                                            songLikeRepository.likeSong(song.id, true).first()
-                                                                .onSuccess { ToastManager.showToast(homeStrings.dailyAddedToLiked) }
-                                                                .onFailure { ToastManager.showToast(homeStrings.dailyActionFailed) }
-                                                        }
-                                                    }
-                                                },
                                                 modifier = Modifier.size(32.dp)
                                             )
                                         }

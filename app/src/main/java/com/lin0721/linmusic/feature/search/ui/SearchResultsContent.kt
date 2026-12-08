@@ -596,9 +596,6 @@ private fun SongTrailingActions(
     if (isLoggedIn && showLikedBadge) {
         CollectToggleButton(
             collected = isLiked,
-            onClick = {
-                if (isLiked) onLikeClick(track.id) else onQuickLike(track.id)
-            },
             modifier = Modifier.size(32.dp)
         )
     }

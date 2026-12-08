@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -108,20 +109,23 @@ fun FullPlayerTopBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(MelodiaSpacing.sm)
                 ) {
-                    MelodiaIconButton(onClick = onToggleLike) {
-                        if (isPodcast) {
+                    if (isPodcast) {
+                        MelodiaIconButton(onClick = onToggleLike) {
                             Icon(
                                 if (isLiked) MelodiaIcons.FavoriteFilled else MelodiaIcons.Favorite,
                                 contentDescription = null,
                                 tint = MelodiaColors.TextPrimary,
                                 modifier = Modifier.size(26.dp)
                             )
-                        } else {
+                        }
+                    } else {
+                        Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                             CollectToggleIcon(
                                 collected = isLiked,
                                 size = 26.dp,
                                 tint = MelodiaColors.TextPrimary,
-                                collectedTint = MelodiaColors.OnCoverAccent
+                                collectedTint = MelodiaColors.OnCoverAccent,
+                                favoriteIndicator = true
                             )
                         }
                     }

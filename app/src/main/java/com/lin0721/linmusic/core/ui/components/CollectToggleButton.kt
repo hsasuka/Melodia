@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lin0721.linmusic.core.preferences.SettingsPreferences
+import com.lin0721.linmusic.core.ui.icons.FavoriteFilled
 import com.lin0721.linmusic.core.ui.icons.AddCircle
 import com.lin0721.linmusic.core.ui.icons.CheckCircleFilled
 import com.lin0721.linmusic.core.ui.icons.MelodiaIcons
@@ -26,14 +27,15 @@ import org.koin.compose.koinInject
 private const val COLLECT_TOGGLE_DURATION_MS = 280
 private const val ADD_ICON_ROTATION = 90f
 
-// ⊕/✓ 交叉过渡：⊕ 旋转淡出、✓ 淡入，取消时反向
+// 收藏红心指示：未收藏不显示，收藏后显示红心；播放列表弹窗里的勾选态仍用原 ⊕/✓
 @Composable
 fun CollectToggleIcon(
     collected: Boolean,
     modifier: Modifier = Modifier,
     size: Dp = 24.dp,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    collectedTint: Color = MaterialTheme.colorScheme.primary
+    collectedTint: Color = MaterialTheme.colorScheme.primary,
+    favoriteIndicator: Boolean = false
 ) {
     val progress by animateFloatAsState(
         targetValue = if (collected) 1f else 0f,
@@ -41,49 +43,59 @@ fun CollectToggleIcon(
         label = "collectToggle"
     )
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
-        Icon(
-            imageVector = MelodiaIcons.AddCircle,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    rotationZ = ADD_ICON_ROTATION * progress
-                    alpha = 1f - progress
-                }
-        )
-        Icon(
-            imageVector = MelodiaIcons.CheckCircleFilled,
-            contentDescription = null,
-            tint = collectedTint,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val scale = 0.8f + 0.2f * progress
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = progress
-                }
-        )
+        if (favoriteIndicator) {
+            if (collected) {
+                Icon(
+                    imageVector = MelodiaIcons.FavoriteFilled,
+                    contentDescription = null,
+                    tint = collectedTint,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        } else {
+            Icon(
+                imageVector = MelodiaIcons.AddCircle,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        rotationZ = ADD_ICON_ROTATION * progress
+                        alpha = 1f - progress
+                    }
+            )
+            Icon(
+                imageVector = MelodiaIcons.CheckCircleFilled,
+                contentDescription = null,
+                tint = collectedTint,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val scale = 0.8f + 0.2f * progress
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = progress
+                    }
+            )
+        }
     }
 }
 
 @Composable
 fun CollectToggleButton(
     collected: Boolean,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     iconSize: Dp = 20.dp,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    collectedTint: Color = MaterialTheme.colorScheme.primary,
-    onLongClick: (() -> Unit)? = null
+    collectedTint: Color = MaterialTheme.colorScheme.primary
 ) {
-    MelodiaIconButton(onClick = onClick, modifier = modifier, onLongClick = onLongClick) {
+    Box(modifier = modifier.size(40.dp), contentAlignment = Alignment.Center) {
         CollectToggleIcon(
             collected = collected,
             size = iconSize,
             tint = tint,
-            collectedTint = collectedTint
+            collectedTint = collectedTint,
+            favoriteIndicator = true
         )
     }
 }

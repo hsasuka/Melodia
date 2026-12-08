@@ -111,14 +111,6 @@ fun LazyListScope.playlistTrackItems(
                         val isLiked = track.id in likedSongIds
                         CollectToggleButton(
                             collected = isLiked,
-                            onClick = {
-                                if (isLiked) {
-                                    onOpenCollectSheet(track.id)
-                                    onLikeClick(track.id)
-                                } else {
-                                    onQuickLike(track.id)
-                                }
-                            },
                             modifier = Modifier.size(32.dp)
                         )
                     }

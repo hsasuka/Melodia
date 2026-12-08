@@ -326,14 +326,14 @@ fun SongRow(
 
         if (downloadBadgeRecord != null) {
             val fuzzy = downloadBadgeRecord.fuzzyMatched
-            Icon(
-                if (fuzzy) MelodiaIcons.DownloadedFuzzy else MelodiaIcons.Downloaded,
-                contentDescription = if (fuzzy) S.coreUi.downloadedFuzzyDesc else S.coreUi.downloadedDesc,
-                tint = if (fuzzy) FuzzyMatchedTint else MelodiaColors.Success,
-                modifier = Modifier
-                    .padding(start = MelodiaSpacing.xs)
-                    .size(16.dp)
-            )
+            Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    if (fuzzy) MelodiaIcons.DownloadedFuzzy else MelodiaIcons.Downloaded,
+                    contentDescription = if (fuzzy) S.coreUi.downloadedFuzzyDesc else S.coreUi.downloadedDesc,
+                    tint = if (fuzzy) FuzzyMatchedTint else MelodiaColors.Success,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
 
         trailingSlot()

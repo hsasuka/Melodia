@@ -523,20 +523,23 @@ private fun MiniLikeButton(
 ) {
     if (likeMode == MiniPlayerLikeMode.Hidden) return
     val subscribe = likeMode == MiniPlayerLikeMode.Subscribe
-    MelodiaIconButton(onClick = onLikeClick, modifier = modifier) {
-        if (subscribe) {
+    if (subscribe) {
+        MelodiaIconButton(onClick = onLikeClick, modifier = modifier) {
             Icon(
                 imageVector = if (isLiked) MelodiaIcons.FavoriteFilled else MelodiaIcons.Favorite,
                 contentDescription = S.nav.miniSubscribeRadioDesc,
                 tint = if (isLiked) MelodiaColors.OnCoverAccent else MelodiaColors.OnPlayer,
                 modifier = Modifier.size(25.dp)
             )
-        } else {
+        }
+    } else {
+        Box(modifier = modifier.size(40.dp), contentAlignment = Alignment.Center) {
             CollectToggleIcon(
                 collected = isLiked,
                 size = 25.dp,
                 tint = MelodiaColors.OnPlayer,
-                collectedTint = MelodiaColors.OnCoverAccent
+                collectedTint = Color(0xFFC20C0C),
+                favoriteIndicator = true
             )
         }
     }
