@@ -1278,13 +1278,10 @@ class PlayerManager(
     }
 
     override fun pause() {
-        // 播放地址尚未返回时按暂停，取消拉链并还原待播状态
+        // 播放地址尚未返回时按暂停：队列和待播显示都已经切到目标曲目，不能回滚成旧歌；
+        // 拉链继续跑，完成后按当前播放意图装载（暂停态），恢复时再出声。
         if (pendingSkipFromIndex != null) {
-            activePlayJob?.cancel()
-            pendingSkipFromIndex = null
             pausedForPendingPlay = false
-            clearPendingTrack(restorePlayWhenReady = false)
-            restorePlaybackQualityOnPendingCancel()
             MelodiaPlaybackService.stopPendingForeground(context)
         }
         flushCurrentPodcastProgress(markFinished = false)
@@ -1303,6 +1300,13 @@ class PlayerManager(
         startupAutoPlayGate.markHandled()
         _playWhenReady.value = true
         externalInterruptionResumeController.onExplicitUserPlay()
+        if (pendingSkipFromIndex != null) {
+            // 目标曲目的地址还在拉取：不要 play() 旧曲，拉链完成后会直接装载目标曲并出声
+            playbackQueue.currentItem()?.let {
+                MelodiaPlaybackService.startForPendingPlay(context, it.title, it.artist)
+            }
+            return
+        }
         val dlna = activeDlnaSession()
         if (dlna != null) {
             scope.launch { dlna.play() }
@@ -1957,13 +1961,15 @@ class PlayerManager(
         resolvedQuality: UnifiedAudioQuality?,
         maxQualityCap: UnifiedAudioQuality?
     ) {
+        // 拉链期间用户可能已经按了暂停：装载目标曲但不要出声，恢复播放时再启动
+        val shouldPlay = playWhenReady && _playWhenReady.value
         val dlnaSession = activeDlnaSession()
         if (dlnaSession == null) {
             controllerHolder.playItem(
                 mediaItem.withPlaybackExtras(autoTransition, startPosition, fadeInMs),
                 playbackQueue.playMode.value,
                 startPosition,
-                playWhenReady
+                shouldPlay
             )
             return
         }
@@ -1984,10 +1990,10 @@ class PlayerManager(
             coverUrl = mediaItem.mediaMetadata.artworkUri?.toString()?.takeIf { it.startsWith("http", ignoreCase = true) },
             durationMs = progress.duration.value.takeIf { it > 0L }
         )
-        when (val result = dlnaSession.load(track, startPositionMs = startPosition, playWhenReady = playWhenReady)) {
+        when (val result = dlnaSession.load(track, startPositionMs = startPosition, playWhenReady = shouldPlay)) {
             is DlnaLoadResult.Success -> {
                 consecutiveErrors = 0
-                _playWhenReady.value = playWhenReady
+                _playWhenReady.value = shouldPlay
                 saveState()
             }
             is DlnaLoadResult.UnsupportedFormat -> {
@@ -2002,7 +2008,7 @@ class PlayerManager(
                         fetchUrlAndPlay(
                             index = index,
                             startPosition = startPosition,
-                            playWhenReady = playWhenReady,
+                            playWhenReady = shouldPlay,
                             autoTransition = autoTransition,
                             maxQualityCap = action.nextQuality
                         )
