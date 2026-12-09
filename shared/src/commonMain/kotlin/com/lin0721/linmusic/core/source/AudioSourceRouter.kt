@@ -137,7 +137,7 @@ class AudioSourceRouter(
 
         // 3. 结果判定
         if (matchedUrl != null && matchedUrl.isNotBlank()) {
-            AppLogger.i(TAG, "换源成功: songId=$songId 最终来源=$matchedSource")
+            AppLogger.i(TAG, "换源成功: songId=$songId 最终来源=$matchedSource 来源标签=$matchedSourceLabel")
             emit(Result.success(SongPlaybackInfo(url = matchedUrl, isFreeTrial = false, source = PlaybackSourceKind.COMMUNITY, sourceName = matchedSource, sourceLabel = matchedSourceLabel)))
         } else {
             AppLogger.w(TAG, "所有换源均未命中: songId=$songId")

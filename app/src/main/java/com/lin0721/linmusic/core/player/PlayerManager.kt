@@ -2286,7 +2286,7 @@ class PlayerManager(
                             nextItem.songId.toString(),
                             info.source ?: PlaybackSourceKind.OFFICIAL,
                             nextItem.effectivePlatform,
-                            info.sourceName
+                            info.sourceLabel ?: info.sourceName
                         )
                     )
                     rememberNeteaseGain(nextItem.songId, info)
